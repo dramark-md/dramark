@@ -1,0 +1,164 @@
+:root {
+  --bg: #f6f5ef;
+  --ink: #1f241d;
+  --muted: #5e6658;
+  --panel: #fffcf2;
+  --line: #dad3bf;
+  --accent: #0f6c5b;
+  --accent-soft: #d7efe8;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: 'IBM Plex Sans', 'Noto Sans SC', system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--bg);
+  height: 100vh;
+  overflow: hidden;
+}
+
+#app {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+}
+
+.app-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+  flex-shrink: 0;
+}
+
+.app-header h1 {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.toolbar {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.download-btn {
+  padding: 6px 14px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--ink);
+  font-size: 13px;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.download-btn:hover {
+  background: var(--accent-soft);
+}
+
+.mobile-toggle {
+  display: none;
+  padding: 6px 16px;
+  gap: 8px;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+  flex-shrink: 0;
+}
+
+.mobile-toggle .tab {
+  flex: 1;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 14px;
+  cursor: pointer;
+  text-align: center;
+}
+
+.mobile-toggle .tab.active {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+#editor-panel,
+#preview-panel {
+  flex: 1;
+  overflow: auto;
+  min-height: 0;
+}
+
+#editor-panel {
+  border-right: 1px solid var(--line);
+}
+
+#editor-panel .cm-editor {
+  height: 100%;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+#editor-panel .cm-scroller {
+  overflow: auto;
+  font-family: 'IBM Plex Mono', 'Noto Sans Mono CJK SC', monospace;
+}
+
+#preview-panel {
+  padding: 16px;
+  background: var(--panel);
+}
+
+.dramark-preview-wrapper {
+  max-width: 800px;
+  margin: 0 auto;
+}
+
+@media (min-width: 769px) {
+  #app {
+    flex-direction: column;
+  }
+
+  .panels {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+  }
+
+  #editor-panel,
+  #preview-panel {
+    flex: 1;
+    display: block !important;
+  }
+}
+
+@media (max-width: 768px) {
+  .mobile-toggle {
+    display: flex;
+  }
+
+  #editor-panel,
+  #preview-panel {
+    display: none;
+    border-right: none;
+  }
+
+  #editor-panel.active,
+  #preview-panel.active {
+    display: block;
+    flex: 1;
+  }
+
+  .app-header h1 {
+    font-size: 15px;
+  }
+}

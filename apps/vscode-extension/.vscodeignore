@@ -1,0 +1,11 @@
+.vscode/
+src/
+node_modules/
+build.mjs
+tsconfig.json
+example/
+*.log
+*.map
+dist/*.map
+../
+../../

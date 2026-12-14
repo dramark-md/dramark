@@ -9,6 +9,8 @@
 
 文档：[https://docs.dramark.dev](https://docs.dramark.dev)
 
+> **版本提示**　[Standard 1.0.0-rc.1 语言规范（已冻结）](spec/v1.0.0.md) 已采用 `+念白+` 和 `^提示^`。本页下方的语法示例、仓库解析器和编辑器仍面向 0.4.1。改写旧稿前请先看[迁移指南](spec/migration-1.0.md)。
+
 ![VS Code 插件渲染预览](https://github.com/user-attachments/assets/580e7ed2-d38c-4e26-8014-b6baaf3f21e4)
 
 🥳 第一版可用的 VS Code 插件已上线 [Marketplace](https://marketplace.visualstudio.com/items?itemName=LeoLi.dramark) 和 Release 0.0.1！
@@ -189,12 +191,8 @@ parser 识别 Tech Cue 外层边界并保留其 payload 原文；payload 内基�
 
 ## 规范文档
 
-详见 [**DraMark Language Specification**](spec/spec.md)，包含：
-
-- Block Stack 解析模型详解（规范目标模型）
-- 完整的边缘情况裁决 (Edge Cases)
-- 解析器实现指引
-- 输入法与编辑器体验优化建议
+- [Standard 1.0.0-rc.1](spec/v1.0.0.md) · [迁移指南](spec/migration-1.0.md) · [一致性用例](spec/conformance-v1.json)
+- [0.4.1 语言规范](spec/spec.md) · 当前 Alpha 工具的设计依据
 
 ## 许可证
 

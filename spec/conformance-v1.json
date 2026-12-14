@@ -1,0 +1,422 @@
+[
+  {
+    "id": "scene-action",
+    "input": "幕启。\n@演员\n{起身}别念！｛坐下｝\n@@\n落幕。",
+    "expected": "“幕启。”和“落幕。”是场景描述。演员只说“别念！”，之前起身，之后坐下。"
+  },
+  {
+    "id": "speaker-paragraphs",
+    "input": "@甲\n第一句。\n\n第二句。\n@乙\n收到。",
+    "expected": "甲说两个自然段，分别是“第一句。”和“第二句。”，乙只说“收到。”"
+  },
+  {
+    "id": "joint-speakers",
+    "input": "@Peter Pan @小塔\n一起飞。",
+    "expected": "“一起飞。”的共同发声者按顺序为 Peter Pan 和小塔，前者为含空格的单个人名。"
+  },
+  {
+    "id": "literal-name",
+    "input": "@John \"Johnny\" Smith\n到。\n@少女\\【未来\\】\n在。",
+    "expected": "“到。”的署名是 John \"Johnny\" Smith（含引号），“在。”的署名是少女【未来】。"
+  },
+  {
+    "id": "pasted-name",
+    "input": "@甲 你好吗？\n再见。",
+    "expected": "署名是“甲 你好吗？”，仅有一句台词“再见。”。"
+  },
+  {
+    "id": "root-only",
+    "input": "@甲\n开场。\n @乙\n> @@\n> # 第二场\n\n- @丙\n\n散场。",
+    "expected": "唯一发声者是甲。缩进的 @乙、引用中的 @@ 和标题、列表中的 @丙 均不切换或结束角色。“散场。”仍由甲说。"
+  },
+  {
+    "id": "inline-code",
+    "input": "@甲\n读作 `$歌$ +话+ ^灯^ {停} % 记`。",
+    "expected": "甲的台词中保留一段行内代码，代码内不产生演唱、念白标记、Cue、动作或注释。"
+  },
+  {
+    "id": "fenced-code",
+    "input": "@甲\n~~~\n@乙\n$$\n= Hi\n^^\n%%\n~~~\n念完了。",
+    "expected": "围栏内五行均为代码，无角色切换、歌曲、译配、Cue 或注释。甲说“念完了。”。"
+  },
+  {
+    "id": "budget",
+    "input": "@制作人\n租金 \\$20，押金 \\$50。",
+    "expected": "制作人说“租金 $20，押金 $50。”，全句无演唱。"
+  },
+  {
+    "id": "escaped-directives",
+    "input": "@甲\n\\@乙\n\\= 原文\n\\+停\\+ \\^暗\\^ \\{转身\\} \\% 备注",
+    "expected": "甲连续说三行字面文本“@乙”“= 原文”“+停+ ^暗^ {转身} % 备注”，无角色切换、译配、动作、Cue 或注释。"
+  },
+  {
+    "id": "plus-collisions",
+    "input": "@老师\n+ C++\n+ 1\\+2\\+3\n\n+下课+",
+    "expected": "老师的台词含两项列表，内容分别是 C++ 和 1+2+3，两项均无行内念白标记。末行是显式念白“下课”。"
+  },
+  {
+    "id": "inline-modes",
+    "input": "@甲\n说$唱$+念+完\n$$\n@乙\n唱$再唱$+说+完\n$$",
+    "expected": "甲依次说“说”、唱“唱”、说“念完”。乙依次唱“唱再唱”、说“说”、唱“完”。仅乙在歌曲中。"
+  },
+  {
+    "id": "song-scope",
+    "input": "@甲\n开始。\n$$ 返场\n前奏。\n@乙\n来。\n@甲\n走。\n$$\n掌声。",
+    "expected": "甲说“开始。”。唯一歌曲标题是“返场”，含无署名前奏、乙唱“来。”和甲唱“走。”。掌声是歌曲外的场景描述。"
+  },
+  {
+    "id": "spoken-toggle",
+    "input": "$$\n@甲\n= Go\n走\n++\n停步。\n@乙\n等$我$\n++\n间奏。\n@丙\n好\n$$",
+    "expected": "同一首歌内，甲唱“走”对应 Go，第一次 ++ 结束译配和甲。乙说“等”、唱“我”，第二次 ++ 结束乙。停步和间奏均无署名，丙唱“好”。"
+  },
+  {
+    "id": "song-rule",
+    "input": "$$\n@甲\n= Run\n跑\n---\n换景。\n@乙\n追\n$$",
+    "expected": "横线结束甲和译配，保留分隔线。“换景。”是同一首歌中的无署名描述。乙唱“追”。"
+  },
+  {
+    "id": "heading-exit",
+    "input": "$$\n++\n@甲\n= Go\n走\n## 第二场\n天亮。\n@乙\n到了。",
+    "expected": "甲在歌曲的念白段落中说“走”，对应 Go。标题结束译配、甲、念白段落和歌曲。标题保留，“天亮。”无署名，乙在歌曲外说“到了。”。"
+  },
+  {
+    "id": "song-exit-spoken",
+    "input": "$$\n++\n@甲\n等等。\n$$\n灯暗。\n$$\n@乙\n再见。\n$$",
+    "expected": "第一首歌内甲说“等等。”。关闭歌曲同时结束念白段落和甲。“灯暗。”无署名。第二首歌中乙唱“再见。”。"
+  },
+  {
+    "id": "native-translation",
+    "input": "@甲\n= Je t’aime.\n我爱你。\n= Ti amo.\n我也爱你。",
+    "expected": "无配置仍有两个译配单元。甲说“我爱你。”对应 Je t’aime.，说“我也爱你。”对应 Ti amo.。两条参考文本均不朗读。"
+  },
+  {
+    "id": "frontmatter-isolation",
+    "input": "---\ntranslation:\n  enabled: false\ncasting:\n  characters:\n    - name: 杜丽娘\n      aliases: [丽娘]\n---\n@丽娘\n= Bloom\n开花。",
+    "expected": "文首 YAML 原文保留，两个分隔符不进入正文。原始署名是丽娘，“开花。”仍对应 Bloom。"
+  },
+  {
+    "id": "hanging-source",
+    "input": "@甲\n= Wait\n  for me.\n等\n  等我。",
+    "expected": "一个译配单元，参考文本两行依次为 Wait 和 for me.。甲的译文是“等”和“等我。”两行，末行缩进不切回参考文本。"
+  },
+  {
+    "id": "indented-mistake",
+    "input": "@甲\n= Stop\n  停\n@乙\n好。",
+    "expected": "甲的参考文本包含 Stop 和“停”两行，译文为空。乙说“好。”，不补入甲的译文。"
+  },
+  {
+    "id": "pending-units",
+    "input": "@甲\n= One\n= Two\n二\n= Three",
+    "expected": "甲有三个独立单元，One 和 Three 均待译，只有 Two 对应“二”。"
+  },
+  {
+    "id": "paragraph-exit",
+    "input": "@甲\n= A\n甲一\n甲二\n\n甲三\n= B\n甲四\n=\n甲五",
+    "expected": "五行均由甲说。A 对应甲一、甲二，空行后甲三是普通台词。B 只对应甲四，独占行的等号后甲五是普通台词。"
+  },
+  {
+    "id": "equal-literal",
+    "input": "@甲\n=x\n一加一 = 二",
+    "expected": "两行都是甲的普通台词，保留两个等号，译配单元为零。"
+  },
+  {
+    "id": "comment-percent",
+    "input": "@甲\n完成 90% % 核对\n继续。",
+    "expected": "甲说“完成 90%”和“继续。”。仅第二个百分号开始行注释，注释不含行终止符。"
+  },
+  {
+    "id": "comment-mask",
+    "input": "@甲\n= Home\n我\n%%\n@乙\n\n$$\n^开灯^\n%%\n回家。",
+    "expected": "一个块注释屏蔽内部全部内容，包括空行。无乙、歌曲或 Cue。甲的同一条 Home 译文包含“我”和“回家。”。"
+  },
+  {
+    "id": "cue-anchor",
+    "input": "$$\n@甲\n= Stay\n别\n% 稍停\n^追光^\n^^\n**灯光** 渐暗\n% 两秒\n@乙\n^^\n走。\n$$",
+    "expected": "甲唱“别”和“走。”，同属 Stay 的译文。两行之间依次有行注释、追光 Cue 和一个保留三行原文的块 Cue。块内有加粗和注释，@乙 不声明角色。"
+  },
+  {
+    "id": "cue-stripped",
+    "input": "$$\n@甲\n= Stay\n别\n走。\n$$",
+    "expected": "无 Cue 或注释。甲唱“别”和“走。”，同属 Stay 的译文，歌曲数、署名、说唱模式和配对与 cue-anchor 相同。"
+  },
+  {
+    "id": "cue-blank-line",
+    "input": "$$\n@甲\n= Stay\n别\n\n走。\n$$",
+    "expected": "甲唱两行。空行让 Stay 只对应“别”，“走。”是未配对的唱词。"
+  },
+  {
+    "id": "cue-no-crossing",
+    "input": "@甲\n注意^渐暗\n结束^。",
+    "expected": "甲说两行，两个脱字符均按字面保留，Cue 数为零。"
+  },
+  {
+    "id": "cue-local-close",
+    "input": "@甲\n^^\n灯暗\n^^\n等。\n^^\n灯亮\n^^\n走。",
+    "expected": "两条块 Cue 的原文依次是“灯暗”加 LF 和“灯亮”加 LF。甲在两者之间说“等。”，在第二个之后说“走。”。"
+  },
+  {
+    "id": "extension-fallback",
+    "input": "@甲\n= [ja] 愛してる。\n{向前}我^LX01 GO^爱你。",
+    "expected": "完整参考文本是“[ja] 愛してる。”。甲先向前，再说“我爱你。”。唯一 Cue 的原文是 LX01 GO，锚点位于“我”和“爱”之间。"
+  },
+  {
+    "id": "legacy-markers",
+    "input": "$$\n@甲\n!!\n$唱$\n<<灯暗>>\n!!\n$$",
+    "expected": "旧标记不产生念白段落或 Cue。“唱”仍由甲演唱。"
+  },
+  {
+    "id": "open-fences",
+    "input": "@甲\n^^\n@乙\n唱吗？\n%%\n@丙\n不。",
+    "expected": "^^ 和 %% 两行分别按字面归于甲和乙，各产生未闭合诊断。无块 Cue 或块注释。乙说“唱吗？”，丙说“不。”。"
+  },
+  {
+    "id": "budget-spacing",
+    "input": "@制作人\nI paid $5, not $50.\n租金$20，押金$50。",
+    "expected": "制作人第一行全说，两个美元符号均保留。第二行说“租金”、唱“20，押金”、说“50。”。"
+  },
+  {
+    "id": "name-suffix",
+    "input": "@林 森 @乙【合唱】 ^LX01 GO^ % 提醒\n出发。",
+    "expected": "两位发声者按顺序为“林 森”和“乙”。提示“合唱”属于整组，声明行还含一条 Cue、一条行注释。提示不建立歌曲，只有“出发。”是台词。"
+  },
+  {
+    "id": "invalid-heading",
+    "input": "@甲\n@乙 [低声] 来了。\n别出声。",
+    "expected": "解析器在第二行发出警告（Warning），说明角色未切换。该行保留为甲的正文。“别出声。”仍由甲说。"
+  },
+  {
+    "id": "no-nested-song",
+    "input": "++\n$$ 出门\n@甲\n$$ 回家\n走吧。\n$$",
+    "expected": "开头的 ++ 无作用。仅一首歌“出门”，第二个带标题的行保留为甲的文字，并产生歌曲嵌套警告。“走吧。”仍在原歌曲中。"
+  },
+  {
+    "id": "reference-gap",
+    "input": "@甲\n= Hold\n% 注\n^灯暗^\n  on.\n等。\n- 附言",
+    "expected": "Hold 和 on. 仍属同一条参考文本，中间有注释和 Cue。译文只有“等。”，列表在该单元之外，仍归甲。"
+  },
+  {
+    "id": "nesting",
+    "input": "@甲\n$快{抬头}看^灯 $1^呀$，$甲+乙+丙$。",
+    "expected": "前一段唱“快看呀”，含动作“抬头”和一条原文为“灯 $1”的 Cue。后一段唱“甲+乙+丙”，其中没有行内念白。"
+  },
+  {
+    "id": "inner-comment",
+    "input": "@甲\n走^LX % 备用^吧 % 取消 ^音响^",
+    "expected": "全句台词为“走吧”。仅一个 Cue，原文为“LX % 备用”，有一条内部注释。行尾注释包含 ^音响^。"
+  },
+  {
+    "id": "cue-raw-crlf",
+    "input": "@甲\r\n^^\r\n  LX 50%\r\n\\^^\r\n^^\r\n走。",
+    "expected": "一个 Cue，原文为两个空格、LX 50%、CRLF、一个反斜杠和两个脱字符、CRLF。转义行不结束 Cue。甲说“走。”。"
+  },
+  {
+    "id": "frontmatter-open",
+    "input": "---\n@甲\n别等了。",
+    "expected": "没有配对的文首围栏。首行是分隔线，无 Frontmatter，甲说“别等了。”。"
+  },
+  {
+    "id": "markup-protected",
+    "input": "@甲\n[+走+](https://example.org/$day$) 和 <span title=\"^灯^\">他</span>",
+    "expected": "链接文字中有一处显式念白。链接目标不产生演唱，HTML 属性不产生 Cue。"
+  },
+  {
+    "id": "reference-fence",
+    "input": "@甲\n= A\n  ~~~\n译文。\n@乙\n收到。",
+    "expected": "参考行依次为 A 和 ~~~，不打开代码块。甲说“译文。”，乙说“收到。”。"
+  },
+  {
+    "id": "cue-neighbors",
+    "input": "@甲\n^甲^ ^乙^\n^甲^^乙^",
+    "expected": "第一行提示有两个 Cue，原文为甲、乙。下一行只有一个 Cue，原文为甲^^乙。"
+  },
+  {
+    "id": "html-block",
+    "input": "@甲\n<div>\n@乙\n</div>\n\n走。",
+    "expected": "HTML 块内没有角色切换。甲说“走。”。"
+  },
+  {
+    "id": "html-comment",
+    "input": "@甲\n<!--\n$$\n-->\n<script>\n@乙\n</script>\n走。",
+    "expected": "两个 HTML 块均屏蔽内部标记。没有歌曲，甲说“走。”。"
+  },
+  {
+    "id": "setext",
+    "input": "@甲\n= A\n译\n===\n后",
+    "expected": "A 待译。“译”是 Setext 标题，整个标题在译配之外。“后”仍由甲说。"
+  },
+  {
+    "id": "cue-code-span",
+    "input": "@甲\n^a`^ ^b`^",
+    "expected": "两反引号之间的脱字符处于代码跨度中。仅一条 Cue，原文为 a`^ ^b`。"
+  },
+  {
+    "id": "literal-mood",
+    "input": "@甲\n@乙[低 % 声] ^灯^ % 备注\n走",
+    "expected": "乙说“走”。整条提示为“低 % 声”，另有一条 Cue 和一条行注释。"
+  },
+  {
+    "id": "reference-anchor",
+    "input": "@甲\n= A\n  ^灯^\n  B\n译",
+    "expected": "参考文本恰为 A、B 两行，中间无空行，Cue 锚定于两行之间。译文为“译”。"
+  },
+  {
+    "id": "spoken-outside-song",
+    "input": "@甲\n= Wait\n++\n等\n++\n我。",
+    "expected": "两处 ++ 均不产生文字或段落，也不改变角色和译配。甲说“等”和“我。”，同属 Wait 的译文。工具可提示标记多余。"
+  },
+  {
+    "id": "unmatched-inline",
+    "input": "@小帕\n我今天$特别开心\n你呢？\n+等等 ^灯暗^\n{起身\n^未完",
+    "expected": "未配对的 $、+、{ 和 ^ 均按字面保留，不跨行，解析器不报警。默认 Lint 仅对“{起身”发出一条 Warning。灯暗仍是一条行内 Cue。"
+  },
+  {
+    "id": "cue-resembles-dialogue",
+    "input": "@丙\n开始。\n^^\n@甲\n你好。\n@乙\n再见。\n^^\n结束。",
+    "expected": "丙说“开始。”和“结束。”，中间只有一条完整的块级 Cue。内部两处 @ 均不切换角色，不产生未闭合诊断。启用和关闭 Lint 时解析结果相同。"
+  },
+  {
+    "id": "cue-fixture-dsl",
+    "input": "@丙\n开始。\n^^\n@fixture 01\nintensity 80%\n@fixture 02\nintensity 50%\n^^\n结束。",
+    "expected": "丙说“开始。”和“结束。”，中间只有一条完整的块级 Cue。内部两处 @ 均不切换角色，不产生未闭合诊断。启用和关闭 Lint 时解析结果相同。"
+  },
+  {
+    "id": "lint-nested-modes",
+    "input": "@甲\n$甲+乙+丙$\n+甲$乙$丙+",
+    "expected": "第一行全部唱，第二行全部说。两行均保留内层标点，解析器不因嵌套报警。开启对应 Lint 时各给一条 Hint。"
+  },
+  {
+    "id": "lint-literal-modes",
+    "input": "@甲\n$1+2+3$，$甲\\+乙\\+丙$，$走^LX +GO+^吧$。",
+    "expected": "三段演唱均保留原本的表演方式。第一段唱出字面算式，Lint 只给一条算式 Hint。转义加号和 Cue 不触发提示。均无额外嵌套提示。"
+  },
+  {
+    "id": "arithmetic-lint",
+    "input": "$$\n@甲\n1+2+3\n1\\+2\\+3\n1 + 2 + 3\n$$",
+    "expected": "第一行唱 1、说 2、唱 3，Lint 给一条算式 Hint。后两行全唱，保留字面加号，不提示。启用或关闭 Lint 不改变解析。"
+  },
+  {
+    "id": "equal-outside-pair",
+    "input": "@甲\n我一直在等你。\n=\n你终于来了。",
+    "expected": "保留等号源码，不输出等号，不形成标题或段落边界。两句仍在甲的同一段台词中。"
+  },
+  {
+    "id": "comment-hard-break",
+    "input": "@甲\n你好。  % 备注\n世界。",
+    "expected": "注释从百分号开始。前面的两个半角空格使甲的两句台词之间形成 Markdown 硬换行。"
+  },
+  {
+    "id": "action-cue-mode",
+    "input": "@甲\n$我{转身}爱你$\n{转身^LX01^}\n{轻声唱出$你好$}",
+    "expected": "甲唱“我爱你”，在“我”后转身。第二行动作包含 Cue LX01。第三行动作中的美元符号为字面文本，没有唱词。"
+  },
+  {
+    "id": "action-first-close",
+    "input": "@甲\n{转身{微笑}}",
+    "expected": "动作内容是“转身{微笑”，末尾的“}”是甲的台词。"
+  },
+  {
+    "id": "markdown-composition",
+    "input": "@甲\n**$你好$**\n$**你好**$\n{**缓慢地**转身}\n`@小帕`",
+    "expected": "前两行均为加粗的演唱“你好”。第三行动作中仅“缓慢地”加粗。末行是行内代码，角色仍为甲。"
+  },
+  {
+    "id": "quoted-nickname",
+    "input": "@\"John \\\"Johnny\\\" Smith\"",
+    "expected": "姓名为「\"John \"Johnny\" Smith\"」，外层引号也属于姓名。"
+  },
+  {
+    "id": "double-backslash-nickname",
+    "input": "@\"John \\\\\"Johnny\\\\\" Smith\"",
+    "expected": "姓名为「\"John \\\"Johnny\\\" Smith\"」，每对反斜杠还原为一个反斜杠，引号均保留。"
+  },
+  {
+    "id": "single-mood",
+    "input": "@甲@乙 [低声，迟疑]\n@丙 [低声][迟疑]\n等一下。",
+    "expected": "甲乙共享一条提示“低声，迟疑”。第二行因重复提示而声明失败，保留为普通正文。“等一下。”仍由甲乙共同说。"
+  },
+  {
+    "id": "empty-containers",
+    "input": "@甲 []\n{}\n^^\n^^\n%%\n%%\n$$\n$$",
+    "expected": "甲的提示为空。依次识别空动作、空 Cue、空块注释和空歌曲，没有台词。"
+  },
+  {
+    "id": "empty-speaker",
+    "input": "@甲\n@\n继续。",
+    "expected": "第二行缺少姓名，按普通正文保留，角色仍为甲。"
+  },
+  {
+    "id": "reference-action",
+    "input": "@甲\n= Hello\n  {Waves}\n{招手}\n你好。",
+    "expected": "Waves 是参考动作。招手开始译文，是唯一的演出动作。"
+  },
+  {
+    "id": "translation-blocks",
+    "input": "@甲\n= A\n甲\n- 一\n\n= B\n乙\n~~~\n@丙\n~~~\n继续。",
+    "expected": "列表与围栏代码分别结束译配。代码内不换人，末句仍属甲。"
+  },
+  {
+    "id": "wide-space",
+    "input": "@甲　乙\n　@丙\n=　原文\n你好　%备注",
+    "expected": "姓名含全角空格。第二行不换人，第三行不开启译配。最后一行识别注释。"
+  },
+  {
+    "id": "tab-reference",
+    "input": "@甲\n= A\n\tB",
+    "expected": "Tab 不构成两个半角空格，B 不是参考续行。"
+  },
+  {
+    "id": "directive-comments",
+    "input": "$$ 歌名 % 备注\n++ % 说\n@甲\n= A\n= % 结束译配\n@@ % 退出\n++ % 唱\n$$ % 结束",
+    "expected": "歌名不含注释。依次进入念白、声明甲、开启并退出译配、退出角色、恢复演唱、结束歌曲。"
+  },
+  {
+    "id": "strict-fences",
+    "input": "^^ % 备注\n%% 备注\n@甲",
+    "expected": "第一行不开启 Cue，第二行为行注释，甲正常声明。"
+  },
+  {
+    "id": "link-visible",
+    "input": "@甲\n[$唱$](https://example.org/$a$)",
+    "expected": "仅可见文字“唱”标为演唱，链接目标不变。"
+  },
+  {
+    "id": "bad-yaml",
+    "input": "﻿---\rkey: [\r\n---\n@甲\r你好",
+    "expected": "保留无效 YAML 原文和原始行尾。甲说“你好”。"
+  },
+  {
+    "id": "action-lint",
+    "input": "\\{起身\n｛起身}\n{转身{微笑}}\n^LX {^\n% {",
+    "expected": "逐行检查。转义开符、Cue 和注释静默；错配和疑似嵌套各给一条 Hint，不叠加 Warning。"
+  },
+  {
+    "id": "setext-in-song",
+    "input": "$$ 曲名\n@甲\n唱。\n\n第二幕\n===\n继续。\n$$",
+    "expected": "Setext 标题保留当前角色和歌曲。“继续。”仍由甲演唱。"
+  },
+  {
+    "id": "heading-closes-spoken",
+    "input": "$$ 曲名\n++\n@甲\n等等。\n# 第二幕\n天亮。",
+    "expected": "顶格 ATX 标题结束角色、念白和歌曲，无未闭合警告。“天亮。”为场景描述。"
+  },
+  {
+    "id": "same-speaker-again",
+    "input": "@甲 [轻声]\n来。\n@甲 [大声]\n快来！",
+    "expected": "同名角色两次发言各自保留提示。不因重复声明或缺少人物表而诊断。"
+  },
+  {
+    "id": "isolated-inline-markers",
+    "input": "@甲\n甲$乙 + 丙 ^ 丁\n继续。",
+    "expected": "孤立的 $、+ 和 ^ 均按字面保留，不产生解析诊断或 Lint 提示。"
+  },
+  {
+    "id": "isolated-action-braces",
+    "input": "@甲\n{起身\n转身}\n{转身｝\n{转身{微笑}}",
+    "expected": "孤立的未转义左、右动作括号各产生一条 Warning；错配和疑似嵌套各产生一条 Hint，不重复发出 Warning。嵌套动作仍按第一个同型右括号闭合，动作内容为“转身{微笑”，末尾的“}”是台词。"
+  },
+  {
+    "id": "delimiter-inner-space",
+    "input": "@甲\n$ 你好 $\n等我+ 一下 +\n^ LX01 GO ^\n1 + 2 + 3",
+    "expected": "四行均为普通念白，保留界符，无行内演唱、显式念白或 Cue。默认 Lint 不因界符内侧空白提示。"
+  }
+]

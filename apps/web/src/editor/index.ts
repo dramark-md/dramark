@@ -1,11 +1,13 @@
 import { EditorView, basicSetup } from 'codemirror';
-import { EditorState } from '@codemirror/state';
+import { EditorState, Compartment } from '@codemirror/state';
 import { autocompletion } from '@codemirror/autocomplete';
 import { linter, type Diagnostic } from '@codemirror/lint';
+import { keymap } from '@codemirror/view';
+import { indentWithTab } from '@codemirror/commands';
 import { dramark } from './dramark-config.js';
-import { dramarkSnippets } from './dramark-snippets.js';
 import { createDramarkCompletionSource } from './dramark-completions.js';
 import { imeHandler } from './ime-handler.js';
+import { createThemeExtension, onSystemThemeChange } from './theme.js';
 import type { ParseViewModel } from '../../../../src/core/index.js';
 import type { DraMarkWarning } from '../../../../src/types.js';
 
@@ -53,6 +55,8 @@ function warningsToDiagnostics(warnings: DraMarkWarning[]): Diagnostic[] {
   });
 }
 
+const themeCompartment = new Compartment();
+
 export type TextChangeCallback = (text: string) => void;
 
 export function createEditor(
@@ -70,6 +74,8 @@ export function createEditor(
     extensions: [
       basicSetup,
       dramark(),
+      keymap.of([indentWithTab]),
+      themeCompartment.of(createThemeExtension()),
       autocompletion({
         override: [completionSource],
       }),
@@ -96,7 +102,19 @@ export function createEditor(
     parent,
   });
 
+  onSystemThemeChange((isDark) => {
+    view.dispatch({
+      effects: themeCompartment.reconfigure(createThemeExtension(isDark)),
+    });
+  });
+
   return view;
+}
+
+export function reconfigureTheme(view: EditorView, dark: boolean): void {
+  view.dispatch({
+    effects: themeCompartment.reconfigure(createThemeExtension(dark)),
+  });
 }
 
 export function setViewModel(vm: ParseViewModel): void {

@@ -63,17 +63,19 @@ export function generateCSS(theme: Theme, config: PreviewConfig): string {
     display: none;
   }
   
-  /* Tablet layout: 2 columns (center + right), left content merged into center */
-  .dm-layout-tablet-inner .dm-row {
+  .dramark-preview .dm-layout-tablet-inner .dm-row {
     display: grid;
     gap: 1.5rem;
     align-items: start;
     grid-template-columns: 1fr 200px;
   }
   
-  /* When only tech cues (no comments), swap: left column for tech cues, center takes right */
   .dramark-preview[data-has-left="true"][data-has-right="false"] .dm-layout-tablet-inner .dm-row {
     grid-template-columns: 200px 1fr;
+  }
+  
+  .dramark-preview[data-has-left="false"][data-has-right="false"] .dm-layout-tablet-inner .dm-row {
+    grid-template-columns: 1fr;
   }
   
   .dm-layout-tablet-inner .dm-row-left {

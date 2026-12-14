@@ -6,6 +6,20 @@
   --line: #dad3bf;
   --accent: #0f6c5b;
   --accent-soft: #d7efe8;
+  --editor-bg: #ffffff;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #161310;
+    --ink: #e8e4dc;
+    --muted: #a09888;
+    --panel: #1a1610;
+    --line: #3a342a;
+    --accent: #6cc4a8;
+    --accent-soft: #1e3a30;
+    --editor-bg: #1e1a14;
+  }
 }
 
 * {
@@ -119,7 +133,6 @@ body {
 }
 
 .dramark-preview-wrapper {
-  max-width: 800px;
   margin: 0 auto;
 }
 

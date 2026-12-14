@@ -1,6 +1,6 @@
 import { DocumentEngine } from '../../core/document-engine.js';
 import type { DocumentSnapshot } from '../../core/protocol.js';
-import { createEditor, setViewModel, DEMO_TEXT } from './editor/index.js';
+import { createEditor, setViewModel, reconfigureTheme, DEMO_TEXT } from './editor/index.js';
 import { createPreviewPanel } from './preview/index.js';
 import { downloadFile } from './persistence.js';
 import type { PreviewConfig } from '../../core/index.js';
@@ -25,8 +25,15 @@ let currentConfig: PreviewConfig = {
 
 let latestSnapshot: DocumentSnapshot | null = null;
 
+function resolveEditorDark(config: PreviewConfig): boolean {
+  if (config.theme === 'dark') return true;
+  if (config.theme === 'light' || config.theme === 'print') return false;
+  return window.matchMedia('(prefers-color-scheme: dark)').matches;
+}
+
 const preview = createPreviewPanel(previewPanel, (config: PreviewConfig) => {
   currentConfig = config;
+  reconfigureTheme(editorView, resolveEditorDark(config));
   if (latestSnapshot) {
     preview.update(latestSnapshot, currentConfig);
   }

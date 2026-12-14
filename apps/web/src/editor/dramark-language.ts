@@ -3,6 +3,7 @@ import type { StringStream } from '@codemirror/language';
 
 interface DraMarkState {
   inFrontmatter: boolean;
+  frontmatterClosed: boolean;
   inCommentBlock: boolean;
   inSong: boolean;
   inBlockTechCue: boolean;
@@ -12,6 +13,7 @@ const dramarkParser = {
   startState(): DraMarkState {
     return {
       inFrontmatter: false,
+      frontmatterClosed: false,
       inCommentBlock: false,
       inSong: false,
       inBlockTechCue: false,
@@ -22,12 +24,13 @@ const dramarkParser = {
     if (state.inFrontmatter) {
       if (stream.sol() && stream.match(/^---\s*$/)) {
         state.inFrontmatter = false;
+        state.frontmatterClosed = true;
         return 'meta';
       }
       stream.skipToEnd();
       return 'meta';
     }
-    if (stream.sol() && stream.match(/^---\s*$/)) {
+    if (!state.frontmatterClosed && stream.sol() && stream.match(/^---\s*$/)) {
       state.inFrontmatter = true;
       return 'meta';
     }
@@ -73,14 +76,12 @@ const dramarkParser = {
       return 'comment';
     }
 
+    if (stream.sol() && stream.match(/^@@/)) {
+      return 'keyword';
+    }
     if (stream.sol() && stream.match(/^@/)) {
-      if (stream.match(/^@(?!@)/)) {
-        stream.match(/^(\S+(?:\s+\S+)*)/);
-        return 'name';
-      }
-      if (stream.match(/^@/)) {
-        return 'keyword';
-      }
+      stream.match(/^(\S+(?:\s+\S+)*)/);
+      return 'name';
     }
 
     if (stream.sol() && stream.match(/^!!\s*$/)) {

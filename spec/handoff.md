@@ -4,7 +4,7 @@
 
 ## 现状基线
 
-- 分支为 `rethink`，规范与实现基线分别为 `226f422`、`85b8347`。接手前先看 `git status -sb` 与 `git log -3 --oneline`，保留已有工作区改动。
+- 分支为 `rethink`，规范基线为 `226f422`，解析器初版为 `85b8347`，含冗余唱念 Lint 的实现基线为 `31ea9c4`。接手前先看 `git status -sb` 与 `git log -3 --oneline`，保留已有工作区改动。
 - RC1 入口为 `remark-dramark/v1`，导出 `parseDraMark(source)` 与可选的 `lintDraMark(result)`。Lint 默认包含 `REDUNDANT_MODE` 等检查。接口见[开发约定](parser-v1-development.md)、[类型契约](../src/v1/types.ts) 与[入口](../src/v1/index.ts)。
 - 语义以[冻结规范](v1.0.0.md)和 [84 条一致性用例](conformance-v1.json)为准。[设计笔记](rethink.md)只作历史背景。旧版 [0.4.1](spec.md)、默认包入口和 `apps/vscode-extension` 仅作迁移与实现对照，不能把旧入口结果当作 RC1 结果。
 - 在仓库根目录复现：
@@ -20,6 +20,8 @@ bun run build:docs
 - 一致性 JSON 的 `expected` 仍含自然语言，部分测试只断言关键节点和诊断。全量 CommonMark 兼容性、真实稿件上的迁移语义与实时编辑性能仍未验证。旧示例体量有限，不能替代完整剧本，尤其要检查曲中 `$...$` 的念白语义和附加节点剥离，见[迁移指南](migration-1.0.md)。真实剧本只做本地验证，不提交样本。
 
 ## 下一阶段讨论结论
+
+执行入口见 [VS Code MVP 实施规格](vscode-mvp.md)。其中附有可直接派发的 OpenCode 任务和验收样例。
 
 以下内容属于 2026-12-15 的讨论结论，尚未实施，也不改变 RC1 规范。
 

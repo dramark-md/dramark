@@ -15,6 +15,15 @@ DraMark is a CommonMark dialect for writing, rehearsing, and staging scripts.
 - The default Remark entry, legacy parser, and editor integrations still use the 0.4.1 model. Use the legacy implementation and fixtures to understand migration differences, and verify which entry point a consumer actually uses.
 - During the freeze, fix contradictions, undefined behavior, and serious limitations found in real scripts. Record new features separately.
 
+## Testing priorities
+
+- **Conformance** — Assert observable meaning, including who speaks each line and whether it is sung or spoken. Strengthen partial assertions before adding more input variants.
+- **Regression** — Keep a minimal reproducer for each confirmed bug. Add parameterized cases when they exercise distinct rules or failure modes. Avoid exhaustive combinations and tests tied to individual implementation branches.
+- **Invariants** — Share checks for source preservation, valid UTF-16 ranges, and Lint immutability across fixtures.
+- **Integration** — Use complete scripts to check interactions across scenes and features. Use publishable fixtures for committed tests.
+
+Test each behavior at the layer responsible for it. Cover syntax in the parser, document semantics in libdramark, editing behavior in the language service, and platform integration in the VS Code extension. Avoid repeating the parser suite downstream. Keep legacy tests while their behavior is supported. Retire implementation-specific tests alongside the corresponding legacy code.
+
 ## Development
 
 Run `bun run build` for strict TypeScript compilation, `bun run test:run src/tests/v1-` for RC1 tests, and `bun run test:run` for the full suite. Use the full suite when changing shared code or public entry points.

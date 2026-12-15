@@ -171,14 +171,40 @@ function groupCrossNodes(nodes: Inline[], source: string, base: number, context:
     if (closingIndex !== index) inner.push(...scanText(source.slice(closeNode.start - base, found.close - base), closeNode.start, context, false, false));
     const spanEnd = found.close + 1;
     let custom: Inline;
-    if (found.kind === 'action') custom = { type: 'action', children: inner, start: found.open, end: spanEnd };
+    if (found.kind === 'action') custom = { type: 'action', children: flattenNestedModes(inner, source, base), start: found.open, end: spanEnd };
     else if (found.kind === 'cue') custom = { type: 'cue', value: source.slice(firstInnerStart - base, found.close - base), children: parseCue(source.slice(firstInnerStart - base, found.close - base), firstInnerStart), start: found.open, end: spanEnd };
-    else custom = { type: found.kind, children: inner, start: found.open, end: spanEnd };
+    else custom = { type: found.kind, children: flattenNestedModes(inner, source, base), start: found.open, end: spanEnd };
     result.push(custom);
     result.push(...plainSlice(source, spanEnd, closeNode.end, base, context));
     index = closingIndex + 1;
   }
   return result;
+}
+
+function flattenNestedModes(nodes: Inline[], source: string, base: number): Inline[] {
+  let changed = false;
+  const output: Inline[] = [];
+  for (const node of nodes) {
+    if (node.type === 'song' || node.type === 'spoken') {
+      changed = true;
+      const openEnd = node.start + 1;
+      const closeStart = Math.max(openEnd, node.end - 1);
+      output.push({ type: 'text', value: source.slice(node.start - base, openEnd - base), start: node.start, end: openEnd });
+      output.push(...flattenNestedModes(node.children ?? [], source, base));
+      output.push({ type: 'text', value: source.slice(closeStart - base, node.end - base), start: closeStart, end: node.end });
+      continue;
+    }
+    if (node.children && (node.type === 'emphasis' || node.type === 'strong' || node.type === 'link' || node.type === 'image' || node.type === 'action')) {
+      const children = flattenNestedModes(node.children, source, base);
+      if (children !== node.children) {
+        changed = true;
+        output.push({ ...node, children });
+        continue;
+      }
+    }
+    output.push(node);
+  }
+  return changed ? mergeAdjacentText(output) : nodes;
 }
 
 function unescapeReserved(value: string): string {

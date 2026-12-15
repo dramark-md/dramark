@@ -1,12 +1,80 @@
 import { lintBraces } from './braces.js';
-import type { Block, Inline, ParseResult } from './types.js';
+import type { Block, Inline, ParseResult, Span } from './types.js';
 
-export interface LintIssue {
-  start: number;
-  end: number;
+export interface LintIssue extends Span {
   severity: 'warning' | 'hint';
-  code: 'UNMATCHED_ACTION' | 'MISMATCHED_ACTION' | 'NESTED_ACTION' | 'NESTED_MODE' | 'ARITHMETIC_PLUS';
+  code: 'UNMATCHED_ACTION' | 'MISMATCHED_ACTION' | 'NESTED_ACTION' | 'NESTED_MODE' | 'ARITHMETIC_PLUS' | 'REDUNDANT_MODE';
   message: string;
+}
+
+function spansOverlap(left: Span, right: Span): boolean {
+  return left.start < right.end && right.start < left.end;
+}
+
+function hasInlineBody(block: Block): boolean {
+  return block.type === 'dialogue' || block.type === 'primary' || block.type === 'scene' || block.type === 'reference' ||
+    block.type === 'list' || block.type === 'blockquote';
+}
+
+function isPerformedBlock(block: Block): boolean {
+  if (block.speakers.length === 0 || !block.children) return false;
+  return block.type === 'dialogue' || block.type === 'primary' || block.type === 'list' || block.type === 'blockquote';
+}
+
+function maskProtectedNodes(
+  source: string,
+  nodes: Inline[],
+  mask: (start: number, end: number) => void,
+  maskActions: boolean,
+): void {
+  for (const node of nodes) {
+    if (
+      node.type === 'cue' ||
+      node.type === 'comment' ||
+      node.type === 'code' ||
+      node.type === 'html' ||
+      node.type === 'image' ||
+      (maskActions && node.type === 'action')
+    ) {
+      mask(node.start, node.end);
+      continue;
+    }
+    if (node.type === 'link') {
+      const local = source.slice(node.start, node.end);
+      if (local.startsWith('<')) {
+        mask(node.start, node.end);
+        continue;
+      }
+      const targetStart = local.indexOf('](');
+      if (targetStart >= 0) mask(node.start + targetStart + 2, node.end - 1);
+    }
+    maskProtectedNodes(source, node.children ?? [], mask, maskActions);
+  }
+}
+
+function redundantModeIssues(nodes: Inline[], mode: Block['mode']): LintIssue[] {
+  const issues: LintIssue[] = [];
+  const visit = (children: Inline[]): void => {
+    for (const node of children) {
+      if (node.type === 'song' || node.type === 'spoken') {
+        if (node.type === mode) {
+          issues.push({
+            start: node.start,
+            end: node.end,
+            severity: 'warning',
+            code: 'REDUNDANT_MODE',
+            message: '行内唱念标记与所在段落的默认模式相同，可考虑移除。',
+          });
+        }
+        continue;
+      }
+      if (node.type === 'emphasis' || node.type === 'strong' || node.type === 'link') {
+        visit(node.children ?? []);
+      }
+    }
+  };
+  visit(nodes);
+  return issues;
 }
 
 function markerPair(source: string, start: number, end: number, marker: string): { start: number; end: number } | undefined {
@@ -27,32 +95,23 @@ function markerPair(source: string, start: number, end: number, marker: string):
   return undefined;
 }
 
+function maskedModeSource(source: string, node: Inline): { innerStart: number; text: string } {
+  const innerStart = node.start + 1;
+  const innerEnd = Math.max(innerStart, node.end - 1);
+  const masked = source.slice(innerStart, innerEnd).split('');
+  maskProtectedNodes(source, node.children ?? [], (from, to) => {
+    for (let cursor = Math.max(innerStart, from); cursor < Math.min(innerEnd, to); cursor += 1) {
+      masked[cursor - innerStart] = ' ';
+    }
+  }, true);
+  return { innerStart, text: masked.join('') };
+}
+
 function nestedModeIssues(nodes: Inline[] = [], source: string): LintIssue[] {
   const issues: LintIssue[] = [];
   for (const node of nodes) {
     if (node.type === 'song' || node.type === 'spoken') {
-      const innerStart = node.start + 1;
-      const innerEnd = Math.max(innerStart, node.end - 1);
-      const masked = source.slice(innerStart, innerEnd).split('');
-      const protect = (from: number, to: number): void => {
-        for (let cursor = Math.max(innerStart, from); cursor < Math.min(innerEnd, to); cursor += 1) masked[cursor - innerStart] = ' ';
-      };
-      const maskChildren = (children: Inline[] = []): void => {
-        for (const child of children) {
-          if (child.type === 'action' || child.type === 'cue' || child.type === 'comment' || child.type === 'code' || child.type === 'html' || child.type === 'image') {
-            protect(child.start, child.end);
-          } else if (child.type === 'link') {
-            const local = source.slice(child.start, child.end);
-            const targetStart = local.indexOf('](');
-            if (targetStart >= 0) protect(child.start + targetStart + 2, child.end - 1);
-            maskChildren(child.children);
-          } else {
-            maskChildren(child.children);
-          }
-        }
-      };
-      maskChildren(node.children);
-      const maskedInner = masked.join('');
+      const { innerStart, text: maskedInner } = maskedModeSource(source, node);
       const marker = node.type === 'song' ? '+' : '$';
       let searchFrom = 0;
       while (searchFrom < maskedInner.length) {
@@ -73,7 +132,7 @@ function nestedModeIssues(nodes: Inline[] = [], source: string): LintIssue[] {
         searchFrom = pair.end;
       }
       issues.push(...nestedModeIssues(node.children, source));
-    } else if (node.type === 'emphasis' || node.type === 'strong') {
+    } else if (node.type === 'emphasis' || node.type === 'strong' || node.type === 'link') {
       issues.push(...nestedModeIssues(node.children, source));
     }
   }
@@ -84,28 +143,20 @@ function arithmeticIssues(nodes: Inline[], source: string): LintIssue[] {
   const issues: LintIssue[] = [];
   for (const node of nodes) {
     if (node.type === 'song') {
-      const innerStart = node.start + 1;
-      const innerEnd = Math.max(innerStart, node.end - 1);
-      const masked = source.slice(innerStart, innerEnd).split('');
-      for (const child of node.children ?? []) {
-        if (child.type === 'action' || child.type === 'cue' || child.type === 'comment' || child.type === 'code' || child.type === 'html') {
-          for (let cursor = Math.max(innerStart, child.start); cursor < Math.min(innerEnd, child.end); cursor += 1) masked[cursor - innerStart] = ' ';
-        }
-      }
-      const maskedText = masked.join('');
+      const { innerStart, text: maskedText } = maskedModeSource(source, node);
       let searchFrom = 0;
       while (searchFrom < maskedText.length) {
         const pair = markerPair(maskedText, searchFrom, maskedText.length, '+');
         if (!pair) break;
         if (/[0-9]/.test(maskedText[pair.start - 1] ?? '') && /[0-9]/.test(maskedText[pair.start + 1] ?? '') &&
           /[0-9]/.test(maskedText[pair.end - 2] ?? '') && /[0-9]/.test(maskedText[pair.end] ?? '')) {
-        issues.push({
-          start: innerStart + pair.start,
-          end: innerStart + pair.end,
-          severity: 'hint',
-          code: 'ARITHMETIC_PLUS',
-          message: '若要保留算式中的加号，可将其转义。',
-        });
+          issues.push({
+            start: innerStart + pair.start,
+            end: innerStart + pair.end,
+            severity: 'hint',
+            code: 'ARITHMETIC_PLUS',
+            message: '若要保留算式中的加号，可将其转义。',
+          });
         }
         searchFrom = pair.end;
       }
@@ -120,7 +171,7 @@ function arithmeticIssues(nodes: Inline[], source: string): LintIssue[] {
         message: '若要保留算式中的加号，可将其转义。',
       });
     }
-    if (node.type === 'emphasis' || node.type === 'strong' || node.type === 'song' || node.type === 'spoken') issues.push(...arithmeticIssues(node.children ?? [], source));
+    if (node.type === 'emphasis' || node.type === 'strong' || node.type === 'link' || node.type === 'song' || node.type === 'spoken') issues.push(...arithmeticIssues(node.children ?? [], source));
   }
   return issues;
 }
@@ -133,21 +184,7 @@ function maskProtected(source: string, block: Block): string {
       if (masked[local] !== '\r' && masked[local] !== '\n') masked[local] = ' ';
     }
   };
-  const visit = (nodes: Inline[] = []): void => {
-    for (const node of nodes) {
-      if (node.type === 'code' || node.type === 'cue' || node.type === 'comment' || node.type === 'html' || node.type === 'image') {
-        mask(node.start, node.end);
-      } else if (node.type === 'link') {
-        const local = source.slice(node.start, node.end);
-        const destination = local.indexOf('](');
-        if (destination >= 0) mask(node.start + destination + 2, node.end - 1);
-        visit(node.children);
-      } else {
-        visit(node.children);
-      }
-    }
-  };
-  visit(block.children);
+  maskProtectedNodes(source, block.children ?? [], mask, false);
   return masked.join('');
 }
 
@@ -168,7 +205,7 @@ function physicalLineSlices(source: string, block: Block): Array<{ text: string;
 export function lintDraMark(result: ParseResult): LintIssue[] {
   const issues: LintIssue[] = [];
   for (const block of result.blocks) {
-    if (block.type !== 'dialogue' && block.type !== 'primary' && block.type !== 'scene' && block.type !== 'reference') continue;
+    if (!hasInlineBody(block)) continue;
     issues.push(...nestedModeIssues(block.children, result.source));
     issues.push(...arithmeticIssues(block.children ?? [], result.source));
     const maskedSource = maskProtected(result.source, block);
@@ -181,6 +218,14 @@ export function lintDraMark(result: ParseResult): LintIssue[] {
             : '动作括号疑似嵌套；动作按第一个同型右括号闭合。';
         issues.push({ ...issue, message });
       }
+    }
+  }
+  const modeHints = issues.filter((issue) => issue.code === 'NESTED_MODE' || issue.code === 'ARITHMETIC_PLUS');
+  for (const block of result.blocks) {
+    if (!isPerformedBlock(block)) continue;
+    for (const issue of redundantModeIssues(block.children ?? [], block.mode)) {
+      if (modeHints.some((hint) => spansOverlap(issue, hint))) continue;
+      issues.push(issue);
     }
   }
   const unique = new Map<string, LintIssue>();

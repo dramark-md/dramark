@@ -2,7 +2,7 @@
 
 > 适用版本：0.4.1（spec）
 > 文档定位：实现路线与验收基线，不替代语言规范正文。
-> 2026-03-20 补充：Web App 与 VS Code 插件重构蓝图见 `spec/web-vscode-architecture-v2.md`，后续应用层任务按该文档分层执行。
+> 2026-03-20 补充：Web App 与 VS Code 插件重构蓝图见 `spec/archive/web-vscode-architecture-v2.md`，后续应用层任务按该文档分层执行。
 
 ---
 
@@ -164,8 +164,8 @@
 
 - `README.md`
 - `src/README.md`
-- `spec/editor-renderer-v1-plan.md`
-- `spec/mic-switch-extension-plan.md`
+- `spec/archive/editor-renderer-v1-plan.md`
+- `spec/archive/mic-switch-extension-plan.md`
 
 原则：
 

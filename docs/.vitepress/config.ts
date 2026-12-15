@@ -50,7 +50,8 @@ export default defineConfig({
           text: '进阶',
           items: [
             { text: '代码保护区', link: '/guide/code-sanctuary' },
-            { text: '给 LLM 的语法指南', link: '/guide/llm-syntax-guide' },
+            { text: 'LLM 转写教程（RC1）', link: '/guide/llm-syntax-guide-v1' },
+            { text: 'LLM 语法指南（0.4.1）', link: '/guide/llm-syntax-guide' },
             { text: '编辑器优化', link: '/guide/editor' },
           ]
         }

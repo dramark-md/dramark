@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { parseDraMark } from '../v1/index.js';
+import { parseInline } from '../v1/inline.js';
+import type { Inline } from '../v1/types.js';
+
+function inlineNodes(nodes: Inline[] = []): Inline[] {
+  return nodes.flatMap((node) => [node, ...inlineNodes(node.children)]);
+}
+
+function visible(nodes: Inline[] = []): string {
+  return nodes.map((node) => node.value ?? visible(node.children)).join('');
+}
 
 describe('RC1 precedence across block boundaries', () => {
   it('keeps an unclosed code fence inside the cue', () => {
@@ -34,5 +44,92 @@ describe('RC1 precedence across block boundaries', () => {
     const reference = blocks.find(b => b.type === 'reference');
     expect(reference?.pair).toBeDefined();
     expect(blocks.filter(b => b.type === 'primary').map(b => b.pair)).toEqual([reference?.pair, reference?.pair]);
+  });
+});
+
+describe('RC1 inline mode opacity', () => {
+  it.each([
+    ['a song containing a song', '$a **$b$** c$', 'song', '$b$', 'a $b$ c'],
+    ['a song containing spoken text', '$a **+b+** c$', 'song', '+b+', 'a +b+ c'],
+    ['spoken text containing a song', '+a **$b$** c+', 'spoken', '$b$', 'a $b$ c'],
+    ['spoken text containing spoken text', '+a **+b+** c+', 'spoken', '+b+', 'a +b+ c'],
+  ] as const)('does not re-recognize modes for %s across emphasis', (_label, source, type, literal, expectedVisible) => {
+    const offset = 100;
+    const nodes = parseInline(source, offset);
+
+    expect(nodes).toHaveLength(1);
+    const outer = nodes[0]!;
+    expect(outer).toMatchObject({ type, start: offset, end: offset + source.length });
+    expect(inlineNodes(outer.children).some(({ type: childType }) => childType === 'song' || childType === 'spoken')).toBe(false);
+    const strong = outer.children?.find(({ type: childType }) => childType === 'strong');
+    expect(strong?.children).toEqual([
+      { type: 'text', value: literal, start: offset + 5, end: offset + 5 + literal.length },
+    ]);
+    expect(visible(outer.children)).toBe(expectedVisible);
+  });
+
+  it('keeps nested Markdown literal text, link destinations, and offsets inside a mode', () => {
+    const source = '$甲 **$乙$** [+说+](https://example.org/$x$) 丙$';
+    const offset = 100;
+    const nodes = parseInline(source, offset);
+
+    expect(nodes).toHaveLength(1);
+    const song = nodes[0]!;
+    expect(song).toMatchObject({ type: 'song', start: offset, end: offset + source.length });
+    expect(inlineNodes(song.children).some(({ type }) => type === 'song' || type === 'spoken')).toBe(false);
+
+    const strong = song.children?.find(({ type }) => type === 'strong');
+    expect(strong?.children).toEqual([
+      { type: 'text', value: '$乙$', start: offset + 5, end: offset + 8 },
+    ]);
+
+    const link = song.children?.find(({ type }) => type === 'link');
+    expect(link).toMatchObject({ url: 'https://example.org/$x$', start: offset + 11, end: offset + 41 });
+    expect(link?.children).toEqual([
+      { type: 'text', value: '+说+', start: offset + 12, end: offset + 15 },
+    ]);
+    expect(link && source.slice(link.start - offset, link.end - offset)).toBe('[+说+](https://example.org/$x$)');
+    expect(visible(song.children)).toBe('甲 $乙$ +说+ 丙');
+  });
+
+  it('preserves allowed actions and Cues while flattening nested modes', () => {
+    const source = '$甲 **$乙 {转身} ^灯 $1^$** ^灯暗^ 丙$';
+    const offset = 100;
+    const nodes = parseInline(source, offset);
+
+    expect(nodes.map(({ type }) => type)).toEqual(['song']);
+    const song = nodes[0]!;
+    expect(inlineNodes(song.children).some(({ type }) => type === 'song' || type === 'spoken')).toBe(false);
+
+    const strong = song.children?.find(({ type }) => type === 'strong');
+    expect(visible(strong?.children)).toBe('$乙 转身 灯 $1$');
+    const strongNodes = inlineNodes(strong?.children);
+    const action = strongNodes.find(({ type }) => type === 'action');
+    const cue = strongNodes.find(({ type }) => type === 'cue');
+    const outerCue = song.children?.find(({ type }) => type === 'cue');
+
+    expect(action).toMatchObject({ start: offset + 8, end: offset + 12 });
+    expect(action?.children).toEqual([
+      { type: 'text', value: '转身', start: offset + 9, end: offset + 11 },
+    ]);
+    expect(cue).toMatchObject({ value: '灯 $1', start: offset + 13, end: offset + 19 });
+    expect(outerCue).toMatchObject({ value: '灯暗', start: offset + 23, end: offset + 27 });
+    expect([action, cue, outerCue].map((node) => node && source.slice(node.start - offset, node.end - offset))).toEqual([
+      '{转身}',
+      '^灯 $1^',
+      '^灯暗^',
+    ]);
+  });
+
+  it('does not re-recognize modes inside an action across Markdown', () => {
+    const nodes = parseInline('{**$乙$**}', 0);
+
+    expect(nodes.map(({ type }) => type)).toEqual(['action']);
+    expect(inlineNodes(nodes).some(({ type }) => type === 'song' || type === 'spoken')).toBe(false);
+    const strong = nodes[0]?.children?.find(({ type }) => type === 'strong');
+    expect(strong?.children).toEqual([
+      { type: 'text', value: '$乙$', start: 3, end: 6 },
+    ]);
+    expect(visible(strong?.children)).toBe('$乙$');
   });
 });

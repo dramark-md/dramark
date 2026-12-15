@@ -35,7 +35,7 @@
     "build": "tsc",
     "build:vscode": "bun --cwd apps/vscode-extension run build",
     "build:vscode:vsix": "bun --cwd apps/vscode-extension run package:vsix",
-    "build:docs": "bun --cwd docs run build",
+    "build:docs": "bun run --cwd docs build",
     "dev:docs": "bun --cwd docs run dev",
     "test": "vitest",
     "test:run": "vitest run"

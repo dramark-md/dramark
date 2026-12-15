@@ -11,11 +11,11 @@
 
 ## 数据契约
 
-偏移均为原始 JS 字符串 UTF-16 索引，左闭右开，含 BOM。块为源序事件，按内容发生时的角色、曲目、默认模式、译配单元标记。结构行也保留。每个正文物理行一个事件，共用 paragraph 标识同段。reference、primary 以 pair 标识关联，单元起始参考行即使无译文也保留。附加节点不切断语义。歌曲与译配 ID 可用起始偏移，比较时不要依赖具体编号。普通 text 的 value 为还原后的可见内容，复合节点使用 children，Cue 的 value 必须是精确原文。解析结果保留 source，供无损取回原始片段。可选 Markdown 块树用于保存 Markdown 结构，坐标相对所附块的 Markdown 输入。
+偏移均为原始 JS 字符串 UTF-16 索引，左闭右开，含 BOM。块为源序事件，按内容发生时的角色、曲目、默认模式、译配单元标记。发声块事件的 `mode` 是演员台词的默认表演方式，也是 `REDUNDANT_MODE` Lint 的判定基准，不能只看文字是否位于 `$$` 中。结构行也保留。每个正文物理行一个事件，共用 paragraph 标识同段。reference、primary 以 pair 标识关联，单元起始参考行即使无译文也保留。附加节点不切断语义。歌曲与译配 ID 可用起始偏移，比较时不要依赖具体编号。普通 text 的 value 为还原后的可见内容，复合节点使用 children，Cue 的 value 必须是精确原文。解析结果保留 source，供无损取回原始片段。可选 Markdown 块树用于保存 Markdown 结构，坐标相对所附块的 Markdown 输入。
 
 ## 验收
 
-按 AGENTS.md 使用严格 TypeScript、ESM 和现有依赖。不得修改冻结稿、旧代码、其他负责人的文件、依赖或 Git 历史。按模块运行 Vitest 和 tsc，最终集成运行完整测试、构建和包入口冒烟测试。未覆盖行为和失败明确记录，测试通过不等于完整兼容 CommonMark。应用提示、插件 API、渲染与迁移工具另行处理。
+按 AGENTS.md 使用严格 TypeScript、ESM 和现有依赖。不得修改冻结稿、旧代码、其他负责人的文件、依赖或 Git 历史。按模块运行 Vitest 和 tsc，最终集成运行完整测试、构建和包入口冒烟测试。未覆盖行为和失败明确记录，测试通过不等于完整兼容 CommonMark。Lint 验收需覆盖 `REDUNDANT_MODE`：调用 `lintDraMark(result)` 时默认启用，普通同模式行内段各报一条 Warning，范围含开闭标记。若候选范围与 `NESTED_MODE` 或 `ARITHMETIC_PLUS` Hint 重叠，只保留原 Hint，不叠加警告（曲内 `$1+2+3$` 仅 `ARITHMETIC_PLUS`），且解析结果不变。应用提示、插件 API、渲染与迁移工具另行处理。
 
 ## 本地使用
 
@@ -33,6 +33,6 @@ console.log(lintDraMark(result));
 
 读取行内内容时遍历 `children`，按类型区分文字、动作和提示。`value` 在正文行上保留源文本，直接朗读它会把标记也读出来。块事件中的隐式结束位置可以是零宽区间。仅在角色声明事件上读取署名提示。不要将场景、参考文本、结构行或 Cue 当作演员台词。
 
-可选的 `lintDraMark(result)` 独立检查动作括号、嵌套说唱和算式，返回带源码区间的提示，不修改解析结果。
+可选的 `lintDraMark(result)` 默认启用动作括号、嵌套说唱、算式和 `REDUNDANT_MODE` 检查，返回带 UTF-16 源码区间的诊断，不修改解析结果。`REDUNDANT_MODE` 为 Warning，按所在发声块的 `mode` 判定，范围覆盖开闭标记。若候选范围与 `NESTED_MODE` 或 `ARITHMETIC_PLUS` Hint 重叠，则只保留原 Hint，不叠加冗余 Warning。
 
 用 `bun run test:run src/tests/v1-` 检查 RC1 用例和跨块回归，用 `bun run test:run` 检查全仓库。JSON 中的自然语言预期由测试逐步转换为断言，测试通过只证明已断言的行为。旧版示例可用作读取和位置检查，未经迁移不能直接验证新版演出语义。

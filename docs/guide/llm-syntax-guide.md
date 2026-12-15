@@ -1,5 +1,7 @@
 # 给大语言模型 (Large Language Models, LLMs) 的语法指南
 
+> 转写新版剧本请读 [DraMark 1.0.0-rc.1 LLM 转写教程](./llm-syntax-guide-v1.md)。本页只适用于 0.4.1。
+
 [纯文本版](https://raw.githubusercontent.com/dramark-md/dramark/refs/heads/main/docs/guide/llm-syntax-guide.md)
 
 本指南基于 [DraMark Language Specification](https://github.com/dramark-md/dramark/blob/main/spec/spec.md)（v0.4.1，2026-03-19），面向需要让 LLM 生成 DraMark 文本的场景。

@@ -3,7 +3,7 @@ import type { Block, Inline, ParseResult, Span } from './types.js';
 
 export interface LintIssue extends Span {
   severity: 'warning' | 'hint';
-  code: 'UNMATCHED_ACTION' | 'MISMATCHED_ACTION' | 'NESTED_ACTION' | 'NESTED_MODE' | 'ARITHMETIC_PLUS' | 'REDUNDANT_MODE';
+  code: 'UNMATCHED_ACTION' | 'NESTED_ACTION' | 'NESTED_MODE' | 'ARITHMETIC_PLUS' | 'REDUNDANT_MODE';
   message: string;
 }
 
@@ -212,10 +212,8 @@ export function lintDraMark(result: ParseResult): LintIssue[] {
     for (const { text, offset } of physicalLineSlices(maskedSource, block)) {
       for (const issue of lintBraces(text, offset)) {
         const message = issue.code === 'UNMATCHED_ACTION'
-          ? '动作括号未配对，请转义字面括号或补上对应闭符。'
-          : issue.code === 'MISMATCHED_ACTION'
-            ? '动作括号左右类型不匹配，请统一使用半角或全角括号。'
-            : '动作括号疑似嵌套；动作按第一个同型右括号闭合。';
+          ? '动作括号未配对，请转义字面括号或补上对应括号。'
+          : '动作括号疑似嵌套，动作按第一个未转义的 } 闭合。';
         issues.push({ ...issue, message });
       }
     }

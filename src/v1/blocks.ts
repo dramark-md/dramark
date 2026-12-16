@@ -113,7 +113,7 @@ function stripLineComment(value: string): { body: string; commentStart: number }
 
 function stripCharacterComment(value: string): { body: string; commentStart: number } {
   let escaped = false;
-  let moodClose = '';
+  let inMood = false;
   for (let index = 0; index < value.length; index += 1) {
     const character = value[index];
     if (escaped) {
@@ -124,12 +124,12 @@ function stripCharacterComment(value: string): { body: string; commentStart: num
       escaped = true;
       continue;
     }
-    if (moodClose) {
-      if (character === moodClose) moodClose = '';
+    if (inMood) {
+      if (character === ']') inMood = false;
       continue;
     }
-    if (character === '[' || character === '【') {
-      moodClose = character === '[' ? ']' : '】';
+    if (character === '[') {
+      inMood = true;
       continue;
     }
     if (character === '^' && value[index + 1] !== '^') {
@@ -150,19 +150,19 @@ function parseCharacterLine(value: string): { speakers: string[]; mood?: string;
   if (!value.startsWith('@') || value === '@@') return undefined;
   const { body, commentStart } = stripCharacterComment(value);
   const cuePositions: number[] = [];
-  let moodClose = '';
+  let inMood = false;
   for (let cursor = 0; cursor < body.length;) {
     if (body[cursor] === '\\') {
       cursor += 2;
       continue;
     }
-    if (moodClose) {
-      if (body[cursor] === moodClose) moodClose = '';
+    if (inMood) {
+      if (body[cursor] === ']') inMood = false;
       cursor += 1;
       continue;
     }
-    if (body[cursor] === '[' || body[cursor] === '【') {
-      moodClose = body[cursor] === '[' ? ']' : '】';
+    if (body[cursor] === '[') {
+      inMood = true;
       cursor += 1;
       continue;
     }
@@ -190,11 +190,9 @@ function parseCharacterLine(value: string): { speakers: string[]; mood?: string;
   while (cursor < declaration.length) {
     while (/[ \t]/.test(declaration[cursor] ?? '')) cursor += 1;
     if (cursor >= declaration.length) break;
-    if (declaration.startsWith('【', cursor) || declaration[cursor] === '[') {
-      const open = declaration[cursor];
-      const closeChar = open === '[' ? ']' : '】';
+    if (declaration[cursor] === '[') {
       let close = cursor + 1;
-      while (close < declaration.length && declaration[close] !== closeChar) {
+      while (close < declaration.length && declaration[close] !== ']') {
         if (declaration[close] === '\\') close += 1;
         close += 1;
       }
@@ -217,7 +215,7 @@ function parseCharacterLine(value: string): { speakers: string[]; mood?: string;
       } else if (character === '\\') {
         escaped = true;
         cursor += 1;
-      } else if (character === '@' || character === '[' || character === '【') break;
+      } else if (character === '@' || character === '[') break;
       else cursor += 1;
     }
     const name = unescapeReserved(declaration.slice(nameStart, cursor)).trim();
@@ -228,7 +226,7 @@ function parseCharacterLine(value: string): { speakers: string[]; mood?: string;
 }
 
 function unescapeReserved(value: string): string {
-  return value.replace(/\\([\x21-\x2F\x3A-\x40\x5B-\x60\x7B-\x7E【】｛｝])/g, '$1');
+  return value.replace(/\\([\x21-\x2F\x3A-\x40\x5B-\x60\x7B-\x7E])/g, '$1');
 }
 
 function addBlock(blocks: Block[], block: Block): void {

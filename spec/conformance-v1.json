@@ -1,7 +1,7 @@
 [
   {
     "id": "scene-action",
-    "input": "幕启。\n@演员\n{起身}别念！｛坐下｝\n@@\n落幕。",
+    "input": "幕启。\n@演员\n{起身}别念！{坐下}\n@@\n落幕。",
     "expected": "“幕启。”和“落幕。”是场景描述。演员只说“别念！”，之前起身，之后坐下。"
   },
   {
@@ -16,8 +16,8 @@
   },
   {
     "id": "literal-name",
-    "input": "@John \"Johnny\" Smith\n到。\n@少女\\【未来\\】\n在。",
-    "expected": "“到。”的署名是 John \"Johnny\" Smith（含引号），“在。”的署名是少女【未来】。"
+    "input": "@John \"Johnny\" Smith\n到。\n@少女【未来】\n｛挥手｝在。",
+    "expected": "“到。”的署名是 John \"Johnny\" Smith（含引号）。少女【未来】没有表演提示，说出完整的“｛挥手｝在。”，没有动作。"
   },
   {
     "id": "pasted-name",
@@ -176,7 +176,7 @@
   },
   {
     "id": "name-suffix",
-    "input": "@林 森 @乙【合唱】 ^LX01 GO^ % 提醒\n出发。",
+    "input": "@林 森 @乙[合唱] ^LX01 GO^ % 提醒\n出发。",
     "expected": "两位发声者按顺序为“林 森”和“乙”。提示“合唱”属于整组，声明行还含一条 Cue、一条行注释。提示不建立歌曲，只有“出发。”是台词。"
   },
   {
@@ -387,7 +387,7 @@
   {
     "id": "action-lint",
     "input": "\\{起身\n｛起身}\n{转身{微笑}}\n^LX {^\n% {",
-    "expected": "逐行检查。转义开符、Cue 和注释静默；错配和疑似嵌套各给一条 Hint，不叠加 Warning。"
+    "expected": "转义开符、Cue 和注释静默。｛ 是普通文字，未配对的 } 给一条 Warning。疑似嵌套给一条 Hint。"
   },
   {
     "id": "setext-in-song",
@@ -412,7 +412,7 @@
   {
     "id": "isolated-action-braces",
     "input": "@甲\n{起身\n转身}\n{转身｝\n{转身{微笑}}",
-    "expected": "孤立的未转义左、右动作括号各产生一条 Warning；错配和疑似嵌套各产生一条 Hint，不重复发出 Warning。嵌套动作仍按第一个同型右括号闭合，动作内容为“转身{微笑”，末尾的“}”是台词。"
+    "expected": "前三行台词各有一个未配对的 ASCII 动作括号，各给一条 Warning。｝ 是普通文字。疑似嵌套给一条 Hint，动作内容为“转身{微笑”，末尾的“}”是台词。"
   },
   {
     "id": "delimiter-inner-space",

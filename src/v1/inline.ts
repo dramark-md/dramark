@@ -7,7 +7,7 @@ interface Range {
   end: number;
 }
 
-const escapedPunctuation = /[!"#$%&'()*+,-./:;<=>?@\\^_`{|}~｛｝【】]/u;
+const escapedPunctuation = /[!"#$%&'()*+,-./:;<=>?@\\^_`{|}~]/u;
 
 function lineOffsets(source: string): number[] {
   const offsets = [0];
@@ -116,9 +116,9 @@ function groupCrossNodes(nodes: Inline[], source: string, base: number, context:
       if (isEscaped(openingSource, cursor)) continue;
       let kind: 'song' | 'spoken' | 'action' | 'cue' | undefined;
       let closeChar = '';
-      if ((char === '{' || char === '｛') && context !== 'cue') {
+      if (char === '{' && context !== 'cue') {
         kind = 'action';
-        closeChar = char === '{' ? '}' : '｝';
+        closeChar = '}';
       } else if (char === '^' && context !== 'cue' && isDelimiter(openingSource, cursor, '^')) {
         kind = 'cue';
         closeChar = '^';
@@ -207,26 +207,6 @@ function flattenNestedModes(nodes: Inline[], source: string, base: number): Inli
   return changed ? mergeAdjacentText(output) : nodes;
 }
 
-function unescapeReserved(value: string): string {
-  let result = '';
-  for (let index = 0; index < value.length; index += 1) {
-    if (value[index] === '\\') {
-      let end = index + 1;
-      while (value[end] === '\\') end += 1;
-      const count = end - index;
-      const next = value[end] ?? '';
-      if ('｛｝【】'.includes(next)) {
-        result += '\\'.repeat(Math.floor(count / 2));
-        result += next;
-        index = end;
-        continue;
-      }
-    }
-    result += value[index];
-  }
-  return result;
-}
-
 function decodeText(raw: string, offset: number, context: 'body' | 'reference' | 'cue'): Inline[] {
   if (!raw) return [];
   const root = fromMarkdown(raw) as Root;
@@ -247,7 +227,7 @@ function basicNodeNoCustom(node: PhrasingContent, source: string, offsets: numbe
   const range = nodeRange(source, offsets, node);
   const start = base + range.start;
   const end = base + range.end;
-  if (node.type === 'text') return [{ type: 'text', value: unescapeReserved(node.value), start, end }];
+  if (node.type === 'text') return [{ type: 'text', value: node.value, start, end }];
   if (node.type === 'inlineCode') return [{ type: 'code', value: node.value, start, end }];
   if (node.type === 'html') return [{ type: 'html', value: node.value, start, end }];
   if (node.type === 'break') return [{ type: 'break', start, end }];
@@ -299,8 +279,8 @@ function findModeClosing(text: string, start: number, delimiter: string): number
         continue;
       }
     }
-    if ((text[index] === '{' || text[index] === '｛') && !isEscaped(text, index)) {
-      const actionEnd = findActionClosing(text, index + 1, text[index] === '{' ? '}' : '｝');
+    if (text[index] === '{' && !isEscaped(text, index)) {
+      const actionEnd = findActionClosing(text, index + 1, '}');
       if (actionEnd >= index + 1) {
         index = actionEnd;
         continue;
@@ -368,9 +348,8 @@ function scanText(text: string, offset: number, context: 'body' | 'reference' | 
         continue;
       }
     }
-    if (allowActions && (text[cursor] === '{' || text[cursor] === '｛') && !isEscaped(text, cursor)) {
-      const close = text[cursor] === '{' ? '}' : '｝';
-      const end = findActionClosing(text, cursor + 1, close);
+    if (allowActions && text[cursor] === '{' && !isEscaped(text, cursor)) {
+      const end = findActionClosing(text, cursor + 1, '}');
       if (end >= cursor + 1) {
         flush(cursor);
         const raw = text.slice(cursor + 1, end);

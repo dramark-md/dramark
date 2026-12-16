@@ -44,10 +44,10 @@ describe('v1 optional Lint', () => {
     expect(issues.map(({ code, severity }) => [code, severity])).toEqual([
       ['UNMATCHED_ACTION', 'warning'],
       ['UNMATCHED_ACTION', 'warning'],
-      ['MISMATCHED_ACTION', 'hint'],
+      ['UNMATCHED_ACTION', 'warning'],
       ['NESTED_ACTION', 'hint'],
     ]);
-    expect(issues.map(({ start, end }) => source.slice(start, end))).toEqual(['{', '}', '{转身｝', '{转身{微笑}}']);
+    expect(issues.map(({ start, end }) => source.slice(start, end))).toEqual(['{', '}', '{', '{转身{微笑}}']);
   });
 
   it('masks escaped actions, code, Cue, and comments from brace diagnostics', () => {

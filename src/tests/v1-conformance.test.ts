@@ -291,6 +291,9 @@ describe('v1 conformance vectors', () => {
     } else if (id === 'joint-speakers') {
       expect(result.blocks.find(({ type }) => type === 'dialogue')?.speakers).toEqual(['Peter Pan', '小塔']);
     } else if (id === 'literal-name') {
+      expect(result.blocks.filter(b => b.type === 'character').at(-1)?.mood).toBeUndefined();
+      expect(allNodes.some(node => node.type === 'action')).toBe(false);
+      expect(allNodes.some(node => node.type === 'text' && node.value === '｛挥手｝在。')).toBe(true);
       expect(result.blocks.filter(({ type }) => type === 'character').map(({ speakers }) => speakers)).toEqual([
         ['John "Johnny" Smith'],
         ['少女【未来】'],
@@ -336,7 +339,7 @@ describe('v1 conformance vectors', () => {
 describe('v1 inline semantics', () => {
   it.each([
     ['{转身}爱你', ['action', 'text']],
-    ['｛坐下｝继续', ['action', 'text']],
+    ['｛坐下｝继续', ['text']],
     ['$唱$+念+', ['song', 'spoken']],
     ['^LX01 GO^', ['cue']],
     ['%%备注%%', ['comment']],
@@ -381,10 +384,10 @@ describe('v1 inline semantics', () => {
     expect(nodes.map(({ value }) => value)).toEqual(['aa', '%abc']);
   });
 
-  it('unescapes fullwidth action brackets without opening an action', () => {
+  it('preserves backslashes before Unicode brackets', () => {
     const nodes = parseInline('\\｛转身\\｝', 0);
     expect(nodes.map(({ type }) => type)).toEqual(['text']);
-    expect(nodes[0]?.value).toBe('｛转身｝');
+    expect(nodes[0]?.value).toBe('\\｛转身\\｝');
   });
 
   it('protects performance markers inside an autolink URL', () => {

@@ -1,0 +1,84 @@
+{
+  "DraMark Character Declaration": {
+    "prefix": "dm-char",
+    "body": [
+      "@${1:角色}${2: [${3:情绪}]}",
+      "$0"
+    ],
+    "description": "DraMark: 角色声明 (@角色 [情绪])"
+  },
+  "DraMark Song": {
+    "prefix": "dm-song",
+    "body": [
+      "\\$\\$ ${1:曲名}",
+      "@${2:角色}",
+      "${3:唱词}",
+      "\\$\\$",
+      "$0"
+    ],
+    "description": "DraMark: 歌曲段落 ($$ 曲名 ... $$)"
+  },
+  "DraMark In-Song Spoken Block": {
+    "prefix": "dm-spoken-block",
+    "body": [
+      "++",
+      "@${1:角色}",
+      "${2:念白}",
+      "++",
+      "$0"
+    ],
+    "description": "DraMark: 歌曲内念白切换 (++ ... ++)"
+  },
+  "DraMark Translation Unit": {
+    "prefix": "dm-translation",
+    "body": [
+      "@${1:角色}",
+      "= ${2:原文}",
+      "${3:译文}",
+      "$0"
+    ],
+    "description": "DraMark: 译配单元 (@角色 / = 原文 / 译文)"
+  },
+  "DraMark Translation Exit": {
+    "prefix": "dm-translation-end",
+    "body": [
+      "=",
+      "$0"
+    ],
+    "description": "DraMark: 结束当前译配单元 (顶层单独 =)"
+  },
+  "DraMark Inline Cue": {
+    "prefix": "dm-cue",
+    "body": [
+      "^${1:提示内容}^",
+      "$0"
+    ],
+    "description": "DraMark: 行内 Cue (^...^)"
+  },
+  "DraMark Multiline Cue": {
+    "prefix": "dm-cue-block",
+    "body": [
+      "^^",
+      "${1:提示内容}",
+      "^^",
+      "$0"
+    ],
+    "description": "DraMark: 多行 Cue (^^ ... ^^)"
+  },
+  "DraMark Action": {
+    "prefix": "dm-action",
+    "body": [
+      "{${1:动作}}",
+      "$0"
+    ],
+    "description": "DraMark: 行内动作 ({...})"
+  },
+  "DraMark Scene Comment": {
+    "prefix": "dm-comment",
+    "body": [
+      "% ${1:备注}",
+      "$0"
+    ],
+    "description": "DraMark: 行注释 (% 备注)"
+  }
+}

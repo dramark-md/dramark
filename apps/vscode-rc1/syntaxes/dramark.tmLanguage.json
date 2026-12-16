@@ -1,0 +1,284 @@
+{
+  "name": "DraMark",
+  "scopeName": "source.dramark",
+  "patterns": [
+    { "include": "#frontmatter" },
+    { "include": "#block-comment" },
+    { "include": "#cue-block" },
+    { "include": "#song-marker" },
+    { "include": "#spoken-block-marker" },
+    { "include": "#cast-exit" },
+    { "include": "#translation-exit" },
+    { "include": "#translation-reference" },
+    { "include": "#character-declaration" },
+    { "include": "#line-comment" },
+    { "include": "text.html.markdown#separator" },
+    { "include": "text.html.markdown#heading" },
+    { "include": "text.html.markdown#blockquote" },
+    { "include": "text.html.markdown#lists" },
+    { "include": "text.html.markdown#fenced_code_block" },
+    { "include": "text.html.markdown#raw_block" },
+    { "include": "text.html.markdown#link-def" },
+    { "include": "text.html.markdown#html" },
+    { "include": "text.html.markdown#table" },
+    { "include": "#paragraph" }
+  ],
+  "repository": {
+    "frontmatter": {
+      "comment": "YAML frontmatter only at the start of the document; the opening --- must be followed by a closing --- line.",
+      "name": "meta.embedded.block.frontmatter.dramark",
+      "contentName": "meta.embedded.block.frontmatter.dramark",
+      "begin": "\\A\\x{FEFF}?---[ \\t]*$",
+      "end": "^---[ \\t]*$",
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.definition.frontmatter.begin.dramark"
+        }
+      },
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.definition.frontmatter.end.dramark"
+        }
+      },
+      "patterns": [
+        { "include": "source.yaml" }
+      ]
+    },
+    "block-comment": {
+      "name": "comment.block.documentation.dramark",
+      "begin": "^%%[ \\t]*$",
+      "end": "^%%[ \\t]*$"
+    },
+    "cue-block": {
+      "name": "meta.cue.block.dramark",
+      "contentName": "entity.name.tag.dramark",
+      "begin": "^\\^\\^[ \\t]*$",
+      "end": "^\\^\\^[ \\t]*$",
+      "beginCaptures": {
+        "0": {
+          "name": "entity.name.tag.dramark"
+        }
+      },
+      "endCaptures": {
+        "0": {
+          "name": "entity.name.tag.dramark"
+        }
+      },
+      "patterns": [
+        { "include": "#line-comment" },
+        { "include": "text.html.markdown#inline" }
+      ]
+    },
+    "song-marker": {
+      "name": "meta.song.marker.dramark",
+      "match": "^(\\$\\$)([ \\t]+.*)?$",
+      "captures": {
+        "1": {
+          "name": "keyword.control.dramark"
+        },
+        "2": {
+          "name": "string.unquoted.dramark"
+        }
+      }
+    },
+    "spoken-block-marker": {
+      "name": "meta.spoken.marker.dramark",
+      "match": "^(\\+\\+)(?:[ \\t]+(%.*))?[ \\t]*$",
+      "captures": {
+        "1": {
+          "name": "keyword.control.dramark"
+        },
+        "2": {
+          "name": "comment.line.dramark"
+        }
+      }
+    },
+    "cast-exit": {
+      "name": "meta.cast.exit.dramark",
+      "match": "^(@@)(?:[ \\t]+(%.*))?[ \\t]*$",
+      "captures": {
+        "1": {
+          "name": "keyword.control.dramark"
+        },
+        "2": {
+          "name": "comment.line.dramark"
+        }
+      }
+    },
+    "translation-exit": {
+      "name": "meta.reference.exit.dramark",
+      "match": "^(=)(?:[ \\t]+(%.*))?[ \\t]*$",
+      "captures": {
+        "1": {
+          "name": "keyword.control.dramark"
+        },
+        "2": {
+          "name": "comment.line.dramark"
+        }
+      }
+    },
+    "translation-reference": {
+      "name": "meta.reference.dramark",
+      "match": "^(=)( )(.*)$",
+      "captures": {
+        "1": {
+          "name": "keyword.control.reference.dramark"
+        },
+        "3": {
+          "name": "meta.reference.content.dramark",
+          "patterns": [
+            { "include": "text.html.markdown#inline" }
+          ]
+        }
+      }
+    },
+    "character-declaration": {
+      "name": "meta.character.declaration.dramark",
+      "begin": "^(@)(?!@)",
+      "end": "$",
+      "beginCaptures": {
+        "1": {
+          "name": "punctuation.definition.character.dramark"
+        }
+      },
+      "patterns": [
+        { "include": "#escape" },
+        { "include": "#mood" },
+        { "include": "#inline-cue" },
+        { "include": "#character-name" },
+        {
+          "match": "@",
+          "name": "punctuation.definition.character.dramark"
+        },
+        { "include": "#line-comment" }
+      ]
+    },
+    "character-name": {
+      "match": "(?![ \\t])(?:\\\\.|[^@\\[\\n^%])+?(?=[ \\t]*(?:@|\\[|\\^|%|$))",
+      "name": "entity.name.function.dramark"
+    },
+    "mood": {
+      "patterns": [
+        {
+          "match": "(\\[)([^\\]\\n]*)(\\])",
+          "captures": {
+            "1": {
+              "name": "punctuation.definition.mood.begin.dramark"
+            },
+            "2": {
+              "name": "storage.modifier.dramark"
+            },
+            "3": {
+              "name": "punctuation.definition.mood.end.dramark"
+            }
+          }
+        }
+      ]
+    },
+    "line-comment": {
+      "match": "(?:^|(?<=[ \\t\\u00A0\\u2000-\\u200A\\u202F\\u205F\\u3000]))%.*$",
+      "name": "comment.line.dramark"
+    },
+    "escape": {
+      "match": "\\\\[!-/:-@\\[-`{-~]",
+      "name": "constant.character.escape.dramark"
+    },
+    "inline-cue": {
+      "match": "(?<!\\^)(\\^)(?!\\^)(?=\\S)((?:\\\\.|[^\\n^])+?)(?<=\\S)(\\^)(?!\\^)",
+      "name": "meta.cue.inline.dramark",
+      "captures": {
+        "1": {
+          "name": "punctuation.definition.cue.begin.dramark"
+        },
+        "2": {
+          "name": "entity.name.tag.dramark"
+        },
+        "3": {
+          "name": "punctuation.definition.cue.end.dramark"
+        }
+      }
+    },
+    "action": {
+      "patterns": [
+        {
+          "match": "(\\{)([^}\\n]*)(\\})",
+          "name": "meta.action.dramark",
+          "captures": {
+            "1": {
+              "name": "punctuation.definition.action.begin.dramark"
+            },
+            "2": {
+              "name": "keyword.control.dramark",
+              "patterns": [
+                { "include": "#escape" },
+                { "include": "#inline-cue" },
+                { "include": "text.html.markdown#inline" }
+              ]
+            },
+            "3": {
+              "name": "punctuation.definition.action.end.dramark"
+            }
+          }
+        }
+      ]
+    },
+    "inline-song": {
+      "match": "(?<!\\$)(\\$)(?!\\$)(?=\\S)((?:\\\\.|\\^[^\\n^]*\\$[^\\n^]*\\^|[^$\\n])+?)(?<=\\S)(\\$)(?!\\$)",
+      "name": "meta.song.inline.dramark",
+      "captures": {
+        "1": {
+          "name": "keyword.control.song.begin.dramark"
+        },
+        "2": {
+          "name": "meta.song.content.dramark",
+          "patterns": [
+            { "include": "#escape" },
+            { "include": "#inline-cue" },
+            { "include": "#action" },
+            { "include": "text.html.markdown#inline" }
+          ]
+        },
+        "3": {
+          "name": "keyword.control.song.end.dramark"
+        }
+      }
+    },
+    "inline-spoken": {
+      "match": "(?<!\\+)(\\+)(?!\\+)(?=\\S)((?:\\\\.|[^+\\n])+?)(?<=\\S)(\\+)(?!\\+)",
+      "name": "meta.spoken.inline.dramark",
+      "captures": {
+        "1": {
+          "name": "keyword.control.spoken.begin.dramark"
+        },
+        "2": {
+          "name": "meta.spoken.content.dramark",
+          "patterns": [
+            { "include": "#escape" },
+            { "include": "#inline-cue" },
+            { "include": "#action" },
+            { "include": "text.html.markdown#inline" }
+          ]
+        },
+        "3": {
+          "name": "keyword.control.spoken.end.dramark"
+        }
+      }
+    },
+    "paragraph": {
+      "name": "meta.paragraph.markdown",
+      "begin": "(^|\\G)[ ]{0,3}(?=[^ \\t\\n])",
+      "patterns": [
+        { "include": "#escape" },
+        { "include": "#inline-cue" },
+        { "include": "#line-comment" },
+        { "include": "#action" },
+        { "include": "#inline-song" },
+        { "include": "#inline-spoken" },
+        { "include": "text.html.markdown#inline" },
+        { "include": "text.html.derivative" },
+        { "include": "text.html.markdown#heading-setext" }
+      ],
+      "while": "(^|\\G)(?!-{3}[ \\t]*$)((?=\\s*[-=]{3,}\\s*$)|[ ]{4,}(?=[^ \\t\\n]))"
+    }
+  }
+}

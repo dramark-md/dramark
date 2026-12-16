@@ -9,10 +9,15 @@ DraMark is a CommonMark dialect for writing, rehearsing, and staging scripts.
 - During RC1, use the [frozen language specification](spec/v1.0.0.md) to resolve behavior the tests do not yet assert. The [84 conformance vectors](spec/conformance-v1.json) still contain prose expectations. Their executable checks live in [the conformance suite](src/tests/v1-conformance.test.ts), with additional boundary and Lint tests alongside it. Treat discrepancies as bugs or unresolved design questions. Record intentional changes in conformance tests and update the affected user guidance.
 - Start with the [documentation index](spec/README.md) and [handoff](spec/handoff.md). Archived plans and design notes provide historical context.
 
+## Keeping design notes current
+
+- As decisions settle or change during a discussion, update the relevant topic in place. Keep [handoff](spec/handoff.md) short, with current priorities, the reasons behind decisions, and open questions that affect the next step. Link to details and distinguish proposals from agreed directions and verified behavior.
+- Check implementation claims against the public entry points, tests, or source. Retire completed tasks and superseded advice when updating a topic. Preserve useful counterexamples and keep historical material clearly labeled. Leave transcripts, temporary paths, private scripts, and volatile test counts out of the handoff.
+
 ## Implementation
 
 - `remark-dramark/v1` is the RC1 entry point. See [the development guide](spec/parser-v1-development.md). `src/v1/index.ts` exposes `parseDraMark(source)` and optional `lintDraMark(result)`. Block parsing lives in `blocks.ts`, inline parsing in `inline.ts`, and shared types in `types.ts`. Preserve source text and UTF-16 offsets. Lint must leave the parse result unchanged.
-- The default Remark entry, legacy parser, and editor integrations still use the 0.4.1 model. Use the legacy implementation and fixtures to understand migration differences, and verify which entry point a consumer actually uses.
+- The [RC1 VS Code extension](apps/vscode-rc1/README.md) uses `remark-dramark/v1`. The default Remark entry, legacy parser, and old `apps/vscode-extension` still use the 0.4.1 model. Use the legacy implementation and fixtures to understand migration differences, and verify which entry point a consumer actually uses.
 - During the freeze, fix contradictions, undefined behavior, and serious limitations found in real scripts. Record new features separately.
 
 ## Testing priorities

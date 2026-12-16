@@ -182,7 +182,7 @@ DraMark 是自由、开源的。任何人都可以改变语言规则、开发和
 
 ### Everything is a Plugin
 
-官方标准能力可以通过插件实现，并随默认组合一起提供。编辑工具、统计、排练本和输出器都可以按需组合。[Cast](../apps/vscode-rc1/src/plugins/cast/) 已用内部接口验证编辑器插件的可剥离性。是否定义统一 Plugin API、是否复用 unified 仍是工程决策。可参考 [DeepSeek Harness 的插件组合方式](https://deepseek-harness.github.io/deepseek-harness/en/reference/)和 [Cordis 对组件依赖与可撤销性的研究](https://arxiv.org/abs/2608.25512)。
+官方标准能力可以通过插件实现，并随默认组合一起提供。编辑工具、统计、排练本和输出器都可以按需组合。[Cast](../apps/vscode/src/plugins/cast/) 已用内部接口验证编辑器插件的可剥离性。是否定义统一 Plugin API、是否复用 unified 仍是工程决策。可参考 [DeepSeek Harness 的插件组合方式](https://deepseek-harness.github.io/deepseek-harness/en/reference/)和 [Cordis 对组件依赖与可撤销性的研究](https://arxiv.org/abs/2608.25512)。
 
 分别验证两个场景：从源文件删掉 Cue 后，台词归属是否保持不变？保留原文件但换到没有 Tech 插件的环境，工具还能否正确提取台词？前者检验可剥离性，后者检验可移植性。
 

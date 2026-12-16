@@ -17,7 +17,7 @@ DraMark is a CommonMark dialect for writing, rehearsing, and staging scripts.
 ## Implementation
 
 - `remark-dramark/v1` is the RC1 entry point. See [the development guide](spec/parser-v1-development.md). `src/v1/index.ts` exposes `parseDraMark(source)` and optional `lintDraMark(result)`. Block parsing lives in `blocks.ts`, inline parsing in `inline.ts`, and shared types in `types.ts`. Preserve source text and UTF-16 offsets. Lint must leave the parse result unchanged.
-- The [RC1 VS Code extension](apps/vscode-rc1/README.md) uses `remark-dramark/v1`. The default Remark entry, legacy parser, and old `legacy/apps/vscode-extension` still use the 0.4.1 model. Use the legacy implementation and fixtures to understand migration differences, and verify which entry point a consumer actually uses.
+- The [RC1 VS Code extension](apps/vscode/README.md) uses `remark-dramark/v1`. The default Remark entry, legacy parser, and old `legacy/apps/vscode-extension` still use the 0.4.1 model. Use the legacy implementation and fixtures to understand migration differences, and verify which entry point a consumer actually uses.
 - During the freeze, fix contradictions, undefined behavior, and serious limitations found in real scripts. Record new features separately.
 
 ## Testing priorities

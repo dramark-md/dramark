@@ -23,7 +23,7 @@
         "vitest": "^1.0.0",
       },
     },
-    "apps/vscode-rc1": {
+    "apps/vscode": {
       "name": "dramark-rc1",
       "version": "0.0.1",
       "dependencies": {
@@ -592,7 +592,7 @@
 
     "dramark-docs": ["dramark-docs@workspace:legacy/docs"],
 
-    "dramark-rc1": ["dramark-rc1@workspace:apps/vscode-rc1"],
+    "dramark-rc1": ["dramark-rc1@workspace:apps/vscode"],
 
     "dunder-proto": ["dunder-proto@1.0.1", "https://registry.npmmirror.com/dunder-proto/-/dunder-proto-1.0.1.tgz", { "dependencies": { "call-bind-apply-helpers": "^1.0.1", "es-errors": "^1.3.0", "gopd": "^1.2.0" } }, "sha512-KIN/nDJBQRcXw0MLVhZE9iQHmG68qAVIBg9CqmUYjmQIhgij9U5MFvrqkUL5FbtyyzZuOeOt0zdeRe4UY7ct+A=="],
 

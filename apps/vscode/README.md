@@ -12,17 +12,17 @@
 bun run build
 bun run test:run src/tests/v1-
 bun run test:run
-bun run --cwd apps/vscode-rc1 typecheck
-bun run --cwd apps/vscode-rc1 test:run
-bun run --cwd apps/vscode-rc1 build
-bun run --cwd apps/vscode-rc1 package:vsix
+bun run --cwd apps/vscode typecheck
+bun run --cwd apps/vscode test:run
+bun run --cwd apps/vscode build
+bun run --cwd apps/vscode package:vsix
 git diff --check
 ```
 
-打包产物输出到 `apps/vscode-rc1/dist/dramark-rc1.vsix`。本地试用时可安装到隔离的用户数据目录，避免修改日常 VS Code 配置：
+打包产物输出到 `apps/vscode/dist/dramark-rc1.vsix`。本地试用时可安装到隔离的用户数据目录，避免修改日常 VS Code 配置：
 
 ```sh
-code --install-extension apps/vscode-rc1/dist/dramark-rc1.vsix \
+code --install-extension apps/vscode/dist/dramark-rc1.vsix \
   --extensions-dir /tmp/dramark-rc1-ext \
   --user-data-dir /tmp/dramark-rc1-user
 code --extensions-dir /tmp/dramark-rc1-ext \

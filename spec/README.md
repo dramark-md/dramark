@@ -9,7 +9,7 @@
 
 ## 编辑器
 
-- [VS Code MVP 实施规格](vscode-mvp.md) 记录模块边界和验收剧本。构建、试用和已知限制见 [RC1 扩展说明](../apps/vscode-rc1/README.md)。
+- [VS Code MVP 实施规格](vscode-mvp.md) 记录模块边界和验收剧本。构建、试用和已知限制见 [RC1 扩展说明](../apps/vscode/README.md)。
 
 ## 讨论与临时材料
 

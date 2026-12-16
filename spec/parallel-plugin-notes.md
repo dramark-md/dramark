@@ -137,7 +137,7 @@ RC1 已保留 `blank` 块。换人也会改变 `paragraph`，所以插件应读�
 
 [`src/v1/index.ts`](../src/v1/index.ts) 只导出 `parseDraMark(source)`、`lintDraMark(result)` 和类型。[`src/v1/blocks.ts`](../src/v1/blocks.ts) 只在根级物理行调用角色声明解析，[`src/v1/inline.ts`](../src/v1/inline.ts) 不识别 `@` 为角色节点。默认包入口的 `remarkDraMark` 仍是 0.4.1 的 unified 插件，不属于 RC1 插件接口。
 
-规范第 8 节只定义了兼容扩展的语义边界，并明确不规定插件接口、安装方式或模块组织。[RC1 编辑器插件接口](../apps/vscode-rc1/src/contracts.ts)已用于 Cast，可在解析结果上提供增强信息。解析器尚未开放语法钩子。若未来需要进入解析阶段、增加扩展节点、共享 Lint 或渲染契约，才需要另外定义插件 API。
+规范第 8 节只定义了兼容扩展的语义边界，并明确不规定插件接口、安装方式或模块组织。[RC1 编辑器插件接口](../apps/vscode/src/contracts.ts)已用于 Cast，可在解析结果上提供增强信息。解析器尚未开放语法钩子。若未来需要进入解析阶段、增加扩展节点、共享 Lint 或渲染契约，才需要另外定义插件 API。
 
 ## 3. 需求 A 的可行路径
 

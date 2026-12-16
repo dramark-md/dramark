@@ -1,12 +1,12 @@
 # DraMark 语言支持 · VS Code MVP 实施规格
 
-[本地扩展](../apps/vscode-rc1/README.md)已实现。本文保留设计边界与回归验收要求，语言行为仍以 [RC1](v1.0.0.md) 为准。先读 [AGENTS.md](../AGENTS.md)、[交接](handoff.md) 和 [v1 开发约定](parser-v1-development.md)。在仓库根目录运行命令。
+[本地扩展](../apps/vscode/README.md)已实现。本文保留设计边界与回归验收要求，语言行为仍以 [RC1](v1.0.0.md) 为准。先读 [AGENTS.md](../AGENTS.md)、[交接](handoff.md) 和 [v1 开发约定](parser-v1-development.md)。在仓库根目录运行命令。
 
 ## 1. 用户任务与边界
 
 作者打开剧本，能看出谁在说、谁在唱，能跳到歌曲和标题，能用正文署名或人物表补全角色，并在改稿时及时看到定位准确的警告。缺少人物表、插件被关闭或 YAML 暂时写错时仍能编辑正文。最终交付一份可本地安装的 VSIX。
 
-- 全新实现放在 `apps/vscode-rc1/`。保留 `legacy/apps/vscode-extension`、`legacy/apps/core`、旧构建入口和默认 Remark 入口。不要调用旧扫描器、旧 AST、调试输出或旧渲染器。禁止在扩展里实现第二套角色与唱念状态机。
+- 全新实现放在 `apps/vscode/`。保留 `legacy/apps/vscode-extension`、`legacy/apps/core`、旧构建入口和默认 Remark 入口。不要调用旧扫描器、旧 AST、调试输出或旧渲染器。禁止在扩展里实现第二套角色与唱念状态机。
 - 使用 VS Code 原生界面。首版不做预览、Webview、Decoration、导出、格式化、自动修复、重命名、LSP、动态插件加载或跨文件工程。打开、保存、切换插件均不得主动改稿。
 - `:::` 仍是普通源码，不引入匿名发声、并行语法或行内角色提及。Tech、Translation 的增强能力后置，原生 Cue 和译配照常工作。Frontmatter Schema 注册协议留待第二个插件验证。
 - 下述模块为内部边界，可在同一工作区包内实现。无需发布新库。若发现 v1 缺陷，记录最小复现及受影响功能，继续独立工作，不在编辑器中猜测修正，也不自行更改语言、解析器或冻结测试。
@@ -120,10 +120,10 @@ $$
 bun run build
 bun run test:run src/tests/v1-
 bun run test:run
-bun run --cwd apps/vscode-rc1 typecheck
-bun run --cwd apps/vscode-rc1 test:run
-bun run --cwd apps/vscode-rc1 build
-bun run --cwd apps/vscode-rc1 package:vsix
+bun run --cwd apps/vscode typecheck
+bun run --cwd apps/vscode test:run
+bun run --cwd apps/vscode build
+bun run --cwd apps/vscode package:vsix
 git diff --check
 ```
 

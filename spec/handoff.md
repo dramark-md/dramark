@@ -22,4 +22,4 @@
 ## 核对实现
 
 - 接手先看 `git status -sb`，保留工作区改动。按[开发约定](parser-v1-development.md)核实 `remark-dramark/v1` 的解析和可选 Lint。[84 条向量](conformance-v1.json)仍含文字预期，[可执行测试](../src/tests/v1-conformance.test.ts)部分只检查关键结果。完整剧本还需复核[迁移语义](migration-1.0.md)，尤其是曲中念白与剥离附加信息后的台词归属。私稿仅在本地验证。
-- [RC1 扩展](../apps/vscode-rc1/README.md)已经通过 libdramark、Cast 和平台无关语言服务消费解析结果。旧扩展和默认 Remark 入口仍用 0.4.1。当前没有 RC1 官方渲染器。根包和扩展分开验证，命令见[扩展说明](../apps/vscode-rc1/README.md#本地测试与安装)。协作和笔记维护见 [AGENTS.md](../AGENTS.md)。
+- [RC1 扩展](../apps/vscode-rc1/README.md)已经通过 libdramark、Cast 和平台无关语言服务消费解析结果。[旧版实现和资料](../legacy/README.md)集中在 `legacy/`。默认 Remark 入口和 `/core` 保留 0.4.1 行为。当前没有 RC1 官方渲染器。根包和扩展分开验证，命令见[扩展说明](../apps/vscode-rc1/README.md#本地测试与安装)。协作和笔记维护见 [AGENTS.md](../AGENTS.md)。

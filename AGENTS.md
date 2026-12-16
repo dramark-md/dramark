@@ -17,7 +17,7 @@ DraMark is a CommonMark dialect for writing, rehearsing, and staging scripts.
 ## Implementation
 
 - `remark-dramark/v1` is the RC1 entry point. See [the development guide](spec/parser-v1-development.md). `src/v1/index.ts` exposes `parseDraMark(source)` and optional `lintDraMark(result)`. Block parsing lives in `blocks.ts`, inline parsing in `inline.ts`, and shared types in `types.ts`. Preserve source text and UTF-16 offsets. Lint must leave the parse result unchanged.
-- The [RC1 VS Code extension](apps/vscode-rc1/README.md) uses `remark-dramark/v1`. The default Remark entry, legacy parser, and old `apps/vscode-extension` still use the 0.4.1 model. Use the legacy implementation and fixtures to understand migration differences, and verify which entry point a consumer actually uses.
+- The [RC1 VS Code extension](apps/vscode-rc1/README.md) uses `remark-dramark/v1`. The default Remark entry, legacy parser, and old `legacy/apps/vscode-extension` still use the 0.4.1 model. Use the legacy implementation and fixtures to understand migration differences, and verify which entry point a consumer actually uses.
 - During the freeze, fix contradictions, undefined behavior, and serious limitations found in real scripts. Record new features separately.
 
 ## Testing priorities
@@ -35,6 +35,6 @@ Run `bun run build` for strict TypeScript compilation, `bun run test:run src/tes
 
 Use strict TypeScript and ESM with `.js` extensions for local imports. Use type-only imports, explicit types on exports, two-space indentation, single quotes, semicolons, and trailing commas in multiline constructs. Follow nearby code. Avoid type suppression and empty catch blocks. Add code comments only when requested. Get approval before introducing a new dependency.
 
-Keep the legacy Remark plugin on its micromark entry path. In the legacy parser, merge parser options through `defaultOptions()` and preserve existing error and recovery behavior. Keep role declarations on standalone lines.
+Keep the legacy implementation, its tests, applications, and historical documentation under `legacy/`. Keep the legacy Remark plugin on its micromark entry path. In the legacy parser, merge parser options through `defaultOptions()` and preserve existing error and recovery behavior. Keep role declarations on standalone lines.
 
 Do not add `Co-author: Claude` to commit messages.

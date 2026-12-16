@@ -29,14 +29,18 @@
   "homepage": "https://github.com/dramark-md/dramark#readme",
   "workspaces": [
     "apps/*",
-    "docs"
+    "legacy/apps/vscode-extension",
+    "legacy/docs"
   ],
   "scripts": {
-    "build": "tsc",
-    "build:vscode": "bun --cwd apps/vscode-extension run build",
-    "build:vscode:vsix": "bun --cwd apps/vscode-extension run package:vsix",
-    "build:docs": "bun run --cwd docs build",
-    "dev:docs": "bun --cwd docs run dev",
+    "build": "bun run build:v1 && bun run build:legacy",
+    "build:v1": "tsc -p tsconfig.json",
+    "build:legacy": "tsc -p legacy/tsconfig.json",
+    "build:vscode": "bun run build:v1 && bun run --cwd apps/vscode-rc1 build",
+    "build:vscode:vsix": "bun run build:v1 && bun run --cwd apps/vscode-rc1 package:vsix",
+    "build:legacy:vscode": "bun run --cwd legacy/apps/vscode-extension build",
+    "build:docs": "bun run --cwd legacy/docs build",
+    "dev:docs": "bun run --cwd legacy/docs dev",
     "test": "vitest",
     "test:run": "vitest run"
   },

@@ -2,7 +2,7 @@
 
 角色提示写成 `@阿迟[轻声]`，动作写成 `{转身}`。`【】` 和 `｛｝` 按原文保留。当前扩展不自动转换输入法标点。
 
-这是基于 DraMark Standard 1.0.0-rc.1 全新实现的本地 VS Code 扩展，独立于仓库中仍使用 0.4.1 模型的旧 `apps/vscode-extension`。扩展不包含预览、Webview、Decoration、导出、格式化、自动修复、重命名、LSP 或跨文件工程能力。
+这是基于 DraMark Standard 1.0.0-rc.1 全新实现的本地 VS Code 扩展，独立于仓库中仍使用 0.4.1 模型的旧 `legacy/apps/vscode-extension`。扩展不包含预览、Webview、Decoration、导出、格式化、自动修复、重命名、LSP 或跨文件工程能力。
 
 ## 本地测试与安装
 

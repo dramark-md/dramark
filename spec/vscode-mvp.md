@@ -6,7 +6,7 @@
 
 作者打开剧本，能看出谁在说、谁在唱，能跳到歌曲和标题，能用正文署名或人物表补全角色，并在改稿时及时看到定位准确的警告。缺少人物表、插件被关闭或 YAML 暂时写错时仍能编辑正文。最终交付一份可本地安装的 VSIX。
 
-- 全新实现放在 `apps/vscode-rc1/`。保留 `apps/vscode-extension`、`apps/core`、旧构建入口和默认 Remark 入口。不要调用旧扫描器、旧 AST、调试输出或旧渲染器。禁止在扩展里实现第二套角色与唱念状态机。
+- 全新实现放在 `apps/vscode-rc1/`。保留 `legacy/apps/vscode-extension`、`legacy/apps/core`、旧构建入口和默认 Remark 入口。不要调用旧扫描器、旧 AST、调试输出或旧渲染器。禁止在扩展里实现第二套角色与唱念状态机。
 - 使用 VS Code 原生界面。首版不做预览、Webview、Decoration、导出、格式化、自动修复、重命名、LSP、动态插件加载或跨文件工程。打开、保存、切换插件均不得主动改稿。
 - `:::` 仍是普通源码，不引入匿名发声、并行语法或行内角色提及。Tech、Translation 的增强能力后置，原生 Cue 和译配照常工作。Frontmatter Schema 注册协议留待第二个插件验证。
 - 下述模块为内部边界，可在同一工作区包内实现。无需发布新库。若发现 v1 缺陷，记录最小复现及受影响功能，继续独立工作，不在编辑器中猜测修正，也不自行更改语言、解析器或冻结测试。
@@ -44,7 +44,7 @@ type Snapshot = Readonly<Input & {
 
 | 字段 | 首版行为 |
 | --- | --- |
-| `meta.title/author/locale/version` | 基础元数据，按 [0.4.1 字段](../docs/reference/config.md) 读取，提供顶层和子键补全。缺失允许，错误类型定位到值 |
+| `meta.title/author/locale/version` | 基础元数据，按 [0.4.1 字段](../legacy/docs/reference/config.md) 读取，提供顶层和子键补全。缺失允许，错误类型定位到值 |
 | `casting.characters[]` | Cast 消费 `name`、可选 `aliases: string[]` 和 `actor`。保留其他信息 |
 | `casting.groups[]` | Cast 消费 `name`、`members: string[]`，可补全组名、查看原成员。首版不递归展开或推断齐唱 |
 | `translation`、`tech`、其他键 | 原样保留，不解释，不因未知键报警。`translation.enabled` 不影响语法 |
@@ -109,7 +109,7 @@ $$
 ## 6. 构建、安装与验证
 
 - 新包使用私有 workspace 和独立扩展标识（建议 `dramark-rc1`），README 说明测试时要禁用旧版，防止同时注册同一语言。不要替换旧扩展或变更其 Marketplace 身份。
-- 根 `tsconfig.json` 仅编译 `src`，现有 Vitest 也不收集新目录。给新包加严格 TS 配置和明确的 Vitest 入口；构建和测试都要确认真的执行了任务。根级改动限于必要的工作区、脚本和锁文件，避免无关依赖漂移。
+- 根 `tsconfig.json` 只编译 RC1 源码，旧版另用 `legacy/tsconfig.json`，现有 Vitest 也不收集新目录。给新包加严格 TS 配置和明确的 Vitest 入口；构建和测试都要确认真的执行了任务。根级改动限于必要的工作区、脚本和锁文件，避免无关依赖漂移。
 - 先构建根包。新包通过一处公开入口导入 `remark-dramark/v1`。若 workspace 自引用无法解析，用仅针对这个精确子路径的类型、测试和打包映射指向根构建产物 `dist/v1/index.d.ts` 和 `dist/v1/index.js`。不导入 `src/v1` 私有模块，不下载同名旧包。
 - 复用仓库锁定的 TypeScript、Vitest、yaml、VS Code 类型、esbuild 和 vsce。新包自行声明所需工具，构建、测试和运行均不得借用旧扩展目录。新增外部依赖须按 AGENTS.md 获批。用 esbuild 将 v1 与运行时依赖打入 Node 扩展，保留 `vscode` 宿主导入，禁止遗留对本地根包路径的运行时引用。建议将 ESM 源码打包为 `dist/extension.cjs`，清单 `main` 指向该文件。确认已打入运行时依赖后用 `vsce package --no-dependencies` 打包。
 - 包内仅带必要清单、构建产物、语言资源、文档和许可声明。检查 VSIX 清单与资源路径，排除源码映射、测试、私稿、其他应用和开发依赖。安装包输出到被忽略的目录，禁止清空根 `dist/`。

@@ -9,6 +9,8 @@ interface Range {
 }
 
 const escapedPunctuation = /[!"#$%&'()*+,-./:;<=>?@\\^_`{|}~]/u;
+const markdownSyntax = /[\\&<`*_\[\]\x00-\x1f\ufeff~]/u;
+const markdownBlockStart = /^(?:#{1,6}(?: |$)|>|[-+](?: |$)|\d{1,9}[.)](?: |$)|-(?: *-){2,}$)/u;
 
 function lineOffsets(source: string): number[] {
   if (source.indexOf('\n') < 0 && source.indexOf('\r') < 0) return [0];
@@ -204,8 +206,38 @@ function flattenNestedModes(nodes: Inline[], source: string, base: number): Inli
   return changed ? mergeAdjacentText(output) : nodes;
 }
 
+function isMarkdownInert(text: string): boolean {
+  if (!text) return true;
+  const first = text.charCodeAt(0);
+  const last = text.charCodeAt(text.length - 1);
+  if (first === 32 || last === 32 || first === 35) return false;
+  return !markdownSyntax.test(text);
+}
+
+function decodePlainText(raw: string, offset: number): Inline[] | undefined {
+  if (markdownSyntax.test(raw)) return undefined;
+  let start = 0;
+  while (raw[start] === ' ') start += 1;
+  let end = raw.length;
+  while (end > start && raw[end - 1] === ' ') end -= 1;
+  if (start === end || (start === 0 && end === raw.length) || start >= 4) {
+    return [{ type: 'text', value: raw, start: offset, end: offset + raw.length }];
+  }
+  const content = raw.slice(start, end);
+  if (markdownBlockStart.test(content)) {
+    return [{ type: 'text', value: raw, start: offset, end: offset + raw.length }];
+  }
+  const nodes: Inline[] = [];
+  if (start > 0) nodes.push({ type: 'text', value: raw.slice(0, start), start: offset, end: offset + start });
+  nodes.push({ type: 'text', value: content, start: offset + start, end: offset + end });
+  if (end < raw.length) nodes.push({ type: 'text', value: raw.slice(end), start: offset + end, end: offset + raw.length });
+  return nodes;
+}
+
 function decodeText(raw: string, offset: number, context: 'body' | 'reference' | 'cue'): Inline[] {
   if (!raw) return [];
+  const plain = decodePlainText(raw, offset);
+  if (plain) return plain;
   const root = markdownRoot(raw);
   const offsets = lineOffsets(raw);
   const paragraph = root.children.find((child) => child.type === 'paragraph');
@@ -313,6 +345,11 @@ function textNode(raw: string, start: number, context: 'body' | 'reference' | 'c
 }
 
 function scanText(text: string, offset: number, context: 'body' | 'reference' | 'cue', allowActions = context !== 'cue', allowModes = context === 'body', previousChar?: string): Inline[] {
+  const hasComment = text.includes('%');
+  const hasCue = context !== 'cue' && text.includes('^');
+  const hasAction = allowActions && text.includes('{');
+  const hasModes = allowModes && (text.includes('$') || text.includes('+'));
+  if (!hasComment && !hasCue && !hasAction && !hasModes) return textNode(text, offset, context);
   const output: Inline[] = [];
   let cursor = 0;
   let plainStart = 0;
@@ -426,6 +463,7 @@ function mergeAdjacentText(nodes: Inline[]): Inline[] {
 }
 
 function parseInlineMarkdown(text: string, offset: number, context: 'body' | 'reference' | 'cue', parsedRoot?: Root, parsedOffsets?: number[]): Inline[] {
+  if (isMarkdownInert(text)) return mergeAdjacentText(groupCrossNodes(scanText(text, offset, context, context !== 'cue', context === 'body'), text, offset, context));
   const root = parsedRoot ?? markdownRoot(text);
   const offsets = parsedOffsets ?? lineOffsets(text);
   const result: Inline[] = [];

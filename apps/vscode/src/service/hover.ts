@@ -1,5 +1,6 @@
 import type { Block, Inline } from 'remark-dramark/v1';
 import type { HoverResult, Snapshot, SongInfo } from '../contracts.js';
+import { formatList, translate } from '../i18n.js';
 import { lineInfoAtOffset } from '../libdramark/index.js';
 import type { PluginContribution } from './diagnostics.js';
 
@@ -15,8 +16,8 @@ function findSong(snapshot: Snapshot, songId: number | undefined): SongInfo | un
   return snapshot.model.songs.find((song) => song.id === songId);
 }
 
-function songTitle(song: SongInfo): string {
-  return song.title.length > 0 ? song.title : '未命名歌曲';
+function songTitle(song: SongInfo, locale: string): string {
+  return song.title.length > 0 ? song.title : translate(locale, 'untitled.song');
 }
 
 function resolveInlineMode(children: readonly Inline[] | undefined, offset: number): 'song' | 'spoken' | undefined {
@@ -67,6 +68,7 @@ export function computeHover(
   snapshot: Snapshot,
   contributions: readonly PluginContribution[],
   offset: number,
+  locale = 'en',
 ): HoverResult | undefined {
   if (!Number.isFinite(offset) || offset < 0 || offset > snapshot.source.length) return undefined;
   const source = snapshot.source;
@@ -103,7 +105,7 @@ export function computeHover(
   };
   const appendSongLine = (): void => {
     const song = findSong(snapshot, block.song);
-    if (song) add(`歌曲：${songTitle(song)}`);
+    if (song) add(translate(locale, 'hover.song', songTitle(song, locale)));
   };
 
   if (block.type === 'character') {
@@ -111,9 +113,9 @@ export function computeHover(
     const speakers = block.speakers.length > 0
       ? block.speakers
       : declaration?.speakers.map((speaker) => speaker.name) ?? [];
-    add(`角色声明：${speakers.join('、')}`);
+    add(translate(locale, 'hover.characterDeclaration', formatList(locale, speakers)));
     const mood = declaration?.mood?.value ?? block.mood;
-    if (mood !== undefined) add(`情绪：${mood}`);
+    if (mood !== undefined) add(translate(locale, 'hover.mood', mood));
     appendSongLine();
     appendPluginLines(speakers);
     return { span: { start: line.start, end: line.contentEnd }, lines };
@@ -123,32 +125,32 @@ export function computeHover(
     block.speakers.length > 0 &&
     (block.type === 'dialogue' || block.type === 'primary' || block.type === 'list' || block.type === 'blockquote')
   ) {
-    add(`发声者：${block.speakers.join('、')}`);
+    add(translate(locale, 'hover.speakers', formatList(locale, block.speakers)));
     const mode = resolveInlineMode(block.children, offset) ?? (block.mode === 'song' ? 'song' : 'spoken');
-    add(mode === 'song' ? '方式：演唱' : '方式：念白');
+    add(translate(locale, mode === 'song' ? 'hover.delivery.sung' : 'hover.delivery.spoken'));
     appendSongLine();
     appendPluginLines(block.speakers);
     return { span: { start: line.start, end: line.contentEnd }, lines };
   }
 
   if (block.type === 'reference') {
-    add(`发声者：${block.speakers.join('、')}`);
+    add(translate(locale, 'hover.speakers', formatList(locale, block.speakers)));
     const referenceText = block.value ?? source.slice(line.start, line.contentEnd);
-    add(`文本：${referenceText}`);
+    add(translate(locale, 'hover.text', referenceText));
     appendSongLine();
     appendPluginLines(block.speakers);
     return { span: { start: line.start, end: line.contentEnd }, lines };
   }
 
   if (block.type === 'scene') {
-    add('场景');
+    add(translate(locale, 'hover.scene'));
     appendSongLine();
     return { span: { start: line.start, end: line.contentEnd }, lines };
   }
 
   if (block.type === 'heading') {
     const heading = snapshot.model.headings.find((item) => item.blockIndex === blockIndex);
-    add(`标题：${heading?.title ?? ''}`);
+    add(translate(locale, 'hover.heading', heading?.title ?? ''));
     appendSongLine();
     if (block.speakers.length > 0) appendPluginLines(block.speakers);
     return { span: { start: line.start, end: line.contentEnd }, lines };
@@ -156,31 +158,31 @@ export function computeHover(
 
   if (block.type === 'song-start' || block.type === 'song-end') {
     const song = findSong(snapshot, block.song);
-    if (song) add(`歌曲：${songTitle(song)}`);
+    if (song) add(translate(locale, 'hover.song', songTitle(song, locale)));
     else if (block.type === 'song-start') {
       const title = (block.value ?? '').trim();
-      add(`歌曲：${title.length > 0 ? title : '未命名歌曲'}`);
+      add(translate(locale, 'hover.song', title.length > 0 ? title : translate(locale, 'untitled.song')));
     } else {
-      add('歌曲：未命名歌曲');
+      add(translate(locale, 'hover.song', translate(locale, 'untitled.song')));
     }
     if (block.speakers.length > 0) appendPluginLines(block.speakers);
     return { span: { start: line.start, end: line.contentEnd }, lines };
   }
 
   if (block.type === 'cue' || block.type === 'comment') {
-    add(block.type === 'cue' ? '技术提示' : '注释');
+    add(translate(locale, block.type === 'cue' ? 'hover.technicalCue' : 'hover.comment'));
     appendSongLine();
     return { span: { start: line.start, end: line.contentEnd }, lines };
   }
 
   if (block.type === 'list' || block.type === 'blockquote') {
-    add('场景');
+    add(translate(locale, 'hover.scene'));
     appendSongLine();
     if (block.speakers.length > 0) appendPluginLines(block.speakers);
     return { span: { start: line.start, end: line.contentEnd }, lines };
   }
 
-  add(`文本：${rawLine}`);
+  add(translate(locale, 'hover.text', rawLine));
   appendSongLine();
   if (block.speakers.length > 0) appendPluginLines(block.speakers);
   return { span: { start: line.start, end: line.contentEnd }, lines };

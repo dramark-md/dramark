@@ -11,6 +11,7 @@ import type {
   YamlMapNode,
   YamlNode,
 } from '../../contracts.js';
+import { formatList, translate } from '../../i18n.js';
 import { escapeCharacterName } from '../../libdramark/escaping.js';
 
 const source = 'dramark-cast' as const;
@@ -68,37 +69,37 @@ function invalidField(span: Span, message: string): ServiceDiagnostic {
   };
 }
 
-function parseCharacters(node: YamlNode, diagnostics: ServiceDiagnostic[]): ParsedCharacter[] {
+function parseCharacters(node: YamlNode, diagnostics: ServiceDiagnostic[], locale: string): ParsedCharacter[] {
   if (node.kind !== 'seq') {
-    diagnostics.push(invalidField(node.span, 'casting.characters 必须是序列。'));
+    diagnostics.push(invalidField(node.span, translate(locale, 'cast.invalid.charactersNotSequence')));
     return [];
   }
   const characters: ParsedCharacter[] = [];
   for (const item of node.items) {
     if (item.kind !== 'map') {
-      diagnostics.push(invalidField(item.span, '角色条目必须是映射。'));
+      diagnostics.push(invalidField(item.span, translate(locale, 'cast.invalid.characterEntryNotMap')));
       continue;
     }
     const nameEntry = findEntry(item, 'name');
     if (!nameEntry) {
-      diagnostics.push(invalidField(item.span, '角色条目缺少 name。'));
+      diagnostics.push(invalidField(item.span, translate(locale, 'cast.invalid.characterMissingName')));
       continue;
     }
     const canonicalName = nonEmptyStringScalar(nameEntry.value);
     if (canonicalName === undefined) {
-      diagnostics.push(invalidField(nameEntry.value.span, '角色 name 必须是非空字符串。'));
+      diagnostics.push(invalidField(nameEntry.value.span, translate(locale, 'cast.invalid.characterNameNotString')));
       continue;
     }
     const aliasOccurrences: AliasOccurrence[] = [];
     const aliasesEntry = findEntry(item, 'aliases');
     if (aliasesEntry) {
       if (aliasesEntry.value.kind !== 'seq') {
-        diagnostics.push(invalidField(aliasesEntry.value.span, '角色 aliases 必须是字符串序列。'));
+        diagnostics.push(invalidField(aliasesEntry.value.span, translate(locale, 'cast.invalid.characterAliasesNotSequence')));
       } else {
         for (const aliasNode of aliasesEntry.value.items) {
           const alias = nonEmptyStringScalar(aliasNode);
           if (alias === undefined) {
-            diagnostics.push(invalidField(aliasNode.span, '角色别名必须是非空字符串。'));
+            diagnostics.push(invalidField(aliasNode.span, translate(locale, 'cast.invalid.characterAliasNotString')));
             continue;
           }
           aliasOccurrences.push({ value: alias, span: copySpan(aliasNode.span) });
@@ -111,7 +112,7 @@ function parseCharacters(node: YamlNode, diagnostics: ServiceDiagnostic[]): Pars
       if (actorEntry.value.kind === 'scalar' && typeof actorEntry.value.value === 'string') {
         actor = actorEntry.value.value;
       } else {
-        diagnostics.push(invalidField(actorEntry.value.span, '角色 actor 必须是字符串。'));
+        diagnostics.push(invalidField(actorEntry.value.span, translate(locale, 'cast.invalid.characterActorNotString')));
       }
     }
     const nameSpan = copySpan(nameEntry.value.span);
@@ -128,37 +129,37 @@ function parseCharacters(node: YamlNode, diagnostics: ServiceDiagnostic[]): Pars
   return characters;
 }
 
-function parseGroups(node: YamlNode, diagnostics: ServiceDiagnostic[]): ParsedGroup[] {
+function parseGroups(node: YamlNode, diagnostics: ServiceDiagnostic[], locale: string): ParsedGroup[] {
   if (node.kind !== 'seq') {
-    diagnostics.push(invalidField(node.span, 'casting.groups 必须是序列。'));
+    diagnostics.push(invalidField(node.span, translate(locale, 'cast.invalid.groupsNotSequence')));
     return [];
   }
   const groups: ParsedGroup[] = [];
   for (const item of node.items) {
     if (item.kind !== 'map') {
-      diagnostics.push(invalidField(item.span, '组合条目必须是映射。'));
+      diagnostics.push(invalidField(item.span, translate(locale, 'cast.invalid.groupEntryNotMap')));
       continue;
     }
     const nameEntry = findEntry(item, 'name');
     if (!nameEntry) {
-      diagnostics.push(invalidField(item.span, '组合条目缺少 name。'));
+      diagnostics.push(invalidField(item.span, translate(locale, 'cast.invalid.groupMissingName')));
       continue;
     }
     const canonicalName = nonEmptyStringScalar(nameEntry.value);
     if (canonicalName === undefined) {
-      diagnostics.push(invalidField(nameEntry.value.span, '组合 name 必须是非空字符串。'));
+      diagnostics.push(invalidField(nameEntry.value.span, translate(locale, 'cast.invalid.groupNameNotString')));
       continue;
     }
     const members: string[] = [];
     const membersEntry = findEntry(item, 'members');
     if (membersEntry) {
       if (membersEntry.value.kind !== 'seq') {
-        diagnostics.push(invalidField(membersEntry.value.span, '组合 members 必须是字符串序列。'));
+        diagnostics.push(invalidField(membersEntry.value.span, translate(locale, 'cast.invalid.groupMembersNotSequence')));
       } else {
         for (const memberNode of membersEntry.value.items) {
           const member = nonEmptyStringScalar(memberNode);
           if (member === undefined) {
-            diagnostics.push(invalidField(memberNode.span, '组合成员必须是非空字符串。'));
+            diagnostics.push(invalidField(memberNode.span, translate(locale, 'cast.invalid.groupMemberNotString')));
             continue;
           }
           members.push(member);
@@ -178,25 +179,30 @@ function parseGroups(node: YamlNode, diagnostics: ServiceDiagnostic[]): ParsedGr
   return groups;
 }
 
-function candidateLabel(identity: SpeakerIdentity): string {
-  return identity.kind === 'group' ? `${identity.canonicalName}（分组）` : identity.canonicalName;
+function candidateLabel(identity: SpeakerIdentity, locale: string): string {
+  return identity.kind === 'group' ? translate(locale, 'cast.groupCandidate', identity.canonicalName) : identity.canonicalName;
 }
 
-function hoverLinesFor(identity: SpeakerIdentity): readonly string[] {
+function hoverLinesFor(identity: SpeakerIdentity, locale: string): readonly string[] {
   if (identity.kind === 'group') {
-    return [`组合：${identity.canonicalName}`, `组合成员：${identity.members.join('、')}`];
+    return [
+      translate(locale, 'cast.groupHover', identity.canonicalName),
+      translate(locale, 'cast.groupMembersHover', formatList(locale, identity.members)),
+    ];
   }
-  const lines = [`规范名：${identity.canonicalName}`];
-  if (identity.actor !== undefined) lines.push(`演员：${identity.actor}`);
+  const lines = [translate(locale, 'cast.canonicalName', identity.canonicalName)];
+  if (identity.actor !== undefined) lines.push(translate(locale, 'cast.actor', identity.actor));
   return lines;
 }
 
-function completionDetail(kind: CompletionCandidate['kind'], identity: SpeakerIdentity): string {
+function completionDetail(kind: CompletionCandidate['kind'], identity: SpeakerIdentity, locale: string): string {
   if (identity.kind === 'group') {
-    return `分组：${identity.canonicalName} · 成员：${identity.members.join('、')}`;
+    return translate(locale, 'cast.groupCompletion', identity.canonicalName, formatList(locale, identity.members));
   }
-  const base = kind === 'alias' ? `别名 → ${identity.canonicalName}` : `角色：${identity.canonicalName}`;
-  return identity.actor !== undefined ? `${base} · 演员：${identity.actor}` : base;
+  const base = kind === 'alias'
+    ? translate(locale, 'cast.aliasCompletion', identity.canonicalName)
+    : translate(locale, 'cast.characterCompletion', identity.canonicalName);
+  return identity.actor !== undefined ? translate(locale, 'cast.completionActor', base, identity.actor) : base;
 }
 
 function emptyResult(diagnostics: readonly ServiceDiagnostic[], frontmatterKeys: readonly FrontmatterKeySchema[]): PluginAnalysis {
@@ -212,7 +218,7 @@ function emptyResult(diagnostics: readonly ServiceDiagnostic[], frontmatterKeys:
 export const castPlugin: EditorPlugin = {
   id: 'cast',
   source,
-  analyze(snapshot: Snapshot): PluginAnalysis {
+  analyze(snapshot: Snapshot, locale = 'en'): PluginAnalysis {
     const frontmatterKeys = frontmatterSchema();
     const frontmatter = snapshot.model.frontmatter;
     const root = frontmatter?.root;
@@ -221,14 +227,14 @@ export const castPlugin: EditorPlugin = {
     if (castingEntry === undefined) return emptyResult([], frontmatterKeys);
     const castingNode = castingEntry.value;
     if (castingNode.kind !== 'map') {
-      return emptyResult([invalidField(castingNode.span, 'casting 必须是映射。')], frontmatterKeys);
+      return emptyResult([invalidField(castingNode.span, translate(locale, 'cast.invalid.castingNotMap'))], frontmatterKeys);
     }
 
     const diagnostics: ServiceDiagnostic[] = [];
     const charactersEntry = findEntry(castingNode, 'characters');
-    const characters = charactersEntry ? parseCharacters(charactersEntry.value, diagnostics) : [];
+    const characters = charactersEntry ? parseCharacters(charactersEntry.value, diagnostics, locale) : [];
     const groupsEntry = findEntry(castingNode, 'groups');
-    const groups = groupsEntry ? parseGroups(groupsEntry.value, diagnostics) : [];
+    const groups = groupsEntry ? parseGroups(groupsEntry.value, diagnostics, locale) : [];
 
     const keyEntries = new Map<string, KeyEntry[]>();
     const register = (identity: SpeakerIdentity, contributions: readonly { key: string; span: Span }[]): void => {
@@ -258,8 +264,8 @@ export const castPlugin: EditorPlugin = {
     const seenDiagnostics = new Set<string>();
     for (const [key, entries] of keyEntries) {
       if (entries.length < 2) continue;
-      const candidates = entries.map((entry) => candidateLabel(entry.identity)).join('、');
-      const message = `名称“${key}”同时匹配多个身份：${candidates}。`;
+      const candidates = formatList(locale, entries.map((entry) => candidateLabel(entry.identity, locale)));
+      const message = translate(locale, 'cast.ambiguousName', key, candidates);
       for (const entry of entries) {
         for (const span of entry.spans) {
           const dedupeKey = `${span.start}:${span.end}|CAST_AMBIGUOUS_NAME|${message}`;
@@ -283,18 +289,18 @@ export const castPlugin: EditorPlugin = {
       const identitiesForKey = entries.map((entry) => entry.identity);
       identities.set(key, identitiesForKey);
       if (identitiesForKey.length === 1 && identitiesForKey[0]) {
-        hoverLines.set(key, hoverLinesFor(identitiesForKey[0]));
+        hoverLines.set(key, hoverLinesFor(identitiesForKey[0], locale));
       } else {
-        hoverLines.set(key, [`候选：${identitiesForKey.map(candidateLabel).join('、')}`]);
+        hoverLines.set(key, [translate(locale, 'cast.candidates', formatList(locale, identitiesForKey.map((identity) => candidateLabel(identity, locale))))]);
       }
       const insertText = escapeCharacterName(key);
       const first = identitiesForKey[0];
       if (insertText === undefined || first === undefined) continue;
       const kind: CompletionCandidate['kind'] =
         first.kind === 'group' ? 'group' : key === first.canonicalName ? 'character' : 'alias';
-      let detail = completionDetail(kind, first);
+      let detail = completionDetail(kind, first, locale);
       if (identitiesForKey.length > 1) {
-        detail += `（歧义：${identitiesForKey.map(candidateLabel).join('、')}）`;
+        detail += translate(locale, 'cast.completionAmbiguous', formatList(locale, identitiesForKey.map((identity) => candidateLabel(identity, locale))));
       }
       completions.push({ name: key, insertText, kind, detail, source });
     }

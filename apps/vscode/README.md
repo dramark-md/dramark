@@ -31,12 +31,16 @@ code --extensions-dir /tmp/dramark-rc1-ext \
 
 新扩展的标识为 `dramark.dramark-rc1`，与 Marketplace 旧版 `leoli.dramark` 共用语言 ID。试用前请在目标配置中禁用或卸载旧版。若已打开的窗口仍在角色上方显示 `Character · … lines · … translations`，在该窗口执行“开发人员: 重新加载窗口”（Developer: Reload Window）以卸载残留的旧版 CodeLens。无需关闭其他语言的 CodeLens。
 
+## 界面语言
+
+扩展跟随 VS Code 的显示语言，提供英文和简体中文，其他语言回退英文。设置说明、语义令牌说明、片段占位文字、大纲占位名、补全详情和 DraMark 诊断会随之切换。剧本里的 `meta.locale` 不控制界面，作者输入的姓名、曲名和台词原样保留。YAML 解析库返回的语法错误保留上游原文。
+
 ## 功能
 
 - **语言与语法**：语言 ID `dramark`，关联 `.dramark`、`.drm`、`.dra.md`、`.dra.markdown`；提供括号匹配、注释、角色/歌曲/念白/译配/Cue 片段。TextMate 语法优先复用内置 Markdown 与 YAML 高亮，Frontmatter 使用嵌入 YAML 作用域，`$$` 歌曲标记不会被数学规则吞掉。
 - **阅读与高亮**。语言服务保留九类语义。VS Code 只为角色、提示、动作、Cue 和注释叠加语义高亮。场景、念白、唱词和参考文本沿用 Markdown 正文样式，TextMate 突出行内唱念和译配的界符。
 - **问题面板**：合并 RC1 解析诊断、可选 Lint（`dramark.lint.enabled` 默认开启）、Frontmatter YAML 诊断和 Cast 插件诊断。解析、Lint、YAML 与 Cast 使用独立诊断集合，互不清空。
-- **大纲与折叠**：大纲按 ATX 标题层级与实际歌曲边界组织，无标题歌曲使用稳定占位名“未命名歌曲”。折叠支持标题区段、歌曲、多行 Cue 与块注释，不越过文末或下一个同级标题。
+- **大纲与折叠**：大纲按 ATX 标题层级与实际歌曲边界组织，无标题歌曲使用本地化的占位名。折叠支持标题区段、歌曲、多行 Cue 与块注释，不越过文末或下一个同级标题。
 - **补全**：在顶格 `@`、姓名前缀及多人声明下一姓名处补全正文已有署名与 Cast 名字，只替换当前姓名片段，保留其他署名、情绪、Cue 和注释；自动跳过无法安全转义的名字。扩展不注册语义 Hover，鼠标停在台词、署名或场景上时不弹出语义说明。语言服务保留发声者、唱念、歌曲和 Cast 查询。 输入 `@` 触发角色补全，其他位置可用“触发建议”主动查询。默认关闭正文快速建议。连续编辑时，诊断等到停笔约半秒再刷新。
 - **Frontmatter 编辑**：在已识别的 YAML Frontmatter 范围内按层级补全 `meta` 及已启用的 Cast 键，过滤同一映射中已存在的键。普通 Markdown 分隔线不会触发 YAML 补全。
 - **Cast 插件**：随包内置、默认开启，由 `dramark.cast.enabled` 控制。消费 `casting.characters[]` 的 `name`、`aliases`、`actor` 与 `casting.groups[]` 的 `name`、`members`；保留原始署名及未知字段，精确匹配大小写、内部空格和标点。重名/别名冲突在冲突定义处告警并列出候选，不静默选择。关闭后其补全贡献立即移除，诊断在防抖刷新后移除；基础解析、Lint、配对与正文署名补全不受影响。

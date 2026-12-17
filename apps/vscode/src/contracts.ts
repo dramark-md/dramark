@@ -222,12 +222,13 @@ export interface PluginAnalysis {
 export interface EditorPlugin {
   readonly id: string;
   readonly source: DiagnosticSource;
-  analyze(snapshot: Snapshot): PluginAnalysis;
+  analyze(snapshot: Snapshot, locale?: string): PluginAnalysis;
 }
 
 export interface ServiceDependencies {
   readonly analyze?: (source: string) => AnalyzedDocument;
   readonly plugins?: readonly EditorPlugin[];
+  readonly locale?: string;
 }
 
 export interface ServiceApi {

@@ -277,8 +277,15 @@ describe('DraMark VS Code static assets', () => {
       .find((entry) => entry.language === 'dramark');
     expect(dramarkSnippets).toBeDefined();
     const snippetPath = asString(dramarkSnippets?.path, 'dramark snippet path');
-    expect(snippetPath).toBe('./snippets/dramark.json');
-    expect(fs.existsSync(path.join(packageRoot, snippetPath))).toBe(true);
+    expect(snippetPath).toBe('%snippets.path%');
+    for (const file of ['package.nls.json', 'package.nls.zh-cn.json']) {
+      const resource = readJson(file);
+      const keys = [...JSON.stringify(manifest).matchAll(/"%([\w.]+)%"/g)].map(match => match[1]);
+      expect(Object.keys(resource).sort()).toEqual(keys.sort());
+      for (const key of Object.keys(resource)) expect(asString(resource[key], key).trim()).not.toBe('');
+      const relative = asString(resource['snippets.path'], 'localized snippet path');
+      expect(fs.existsSync(path.join(packageRoot, relative))).toBe(true);
+    }
   });
 
   it('keeps language-configuration valid and focused on DraMark delimiters', () => {
@@ -329,11 +336,14 @@ describe('DraMark VS Code static assets', () => {
       expect(surroundingPairs).toContainEqual(pair);
     }
 
-    const wordPattern = asString(configuration.wordPattern, 'wordPattern');
-    const wordRegex = new RegExp(`^(?:${wordPattern})$`);
-    expect(wordRegex.test('阿岚')).toBe(true);
-    expect(wordRegex.test('Peter')).toBe(true);
-    expect(wordRegex.test('水手2')).toBe(true);
+    const wordPattern = asObject(configuration.wordPattern, 'wordPattern');
+    const wordRegex = new RegExp(
+      asString(wordPattern.pattern, 'wordPattern.pattern'),
+      asString(wordPattern.flags, 'wordPattern.flags'),
+    );
+    for (const word of ['阿岚', 'Peter', '水手2', 'Élodie', 'Jose\u0301', 'Андрей', 'ليلى', '𠮷野', 'O’Neill']) {
+      expect(('@' + word + '[stage]').match(wordRegex)?.[0]).toBe(word);
+    }
     expect(wordRegex.test('   ')).toBe(false);
 
     const indentationRules = asObject(configuration.indentationRules, 'indentationRules');
@@ -344,8 +354,18 @@ describe('DraMark VS Code static assets', () => {
   });
 
   it('provides RC1 snippets with unique prefixes and escaped literal dollars', () => {
-    const rawSnippets = readJson('snippets/dramark.json');
-    const snippets = parseSnippets(rawSnippets);
+    const loadSnippets = (file: string): Map<string, SnippetEntry> => {
+      const resource = readJson(file);
+      return parseSnippets(readJson(asString(resource['snippets.path'], 'localized snippet path')));
+    };
+    const snippets = loadSnippets('package.nls.zh-cn.json');
+    const english = loadSnippets('package.nls.json');
+    expect([...english.keys()].sort()).toEqual([...snippets.keys()].sort());
+    const structure = (body: string): string => body.replace(/:[A-Za-z\p{Script=Han}]+(?=\})/gu, '');
+    for (const [prefix, entry] of english) {
+      expect(entry.body + entry.description).not.toMatch(/\p{Script=Han}/u);
+      expect(structure(entry.body)).toBe(structure(snippets.get(prefix)!.body));
+    }
     const byPrefix = new Map<string, SnippetEntry>();
     for (const entry of snippets.values()) {
       byPrefix.set(entry.prefix, entry);

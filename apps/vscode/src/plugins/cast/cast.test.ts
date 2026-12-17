@@ -14,8 +14,8 @@ const expectedKeys = [
   { path: ['casting', 'groups', '[]'], keys: ['name', 'members'] },
 ];
 
-function analyze(source: string): PluginAnalysis {
-  const analyzed = analyzeSource(source);
+function analyze(source: string, locale = 'zh-CN'): PluginAnalysis {
+  const analyzed = analyzeSource(source, locale);
   const snapshot: Snapshot = {
     uri: 'file:///cast-test.dramark',
     version: 1,
@@ -24,7 +24,7 @@ function analyze(source: string): PluginAnalysis {
     lint: analyzed.lint,
     model: analyzed.model,
   };
-  return castPlugin.analyze(snapshot);
+  return castPlugin.analyze(snapshot, locale);
 }
 
 describe('cast plugin', () => {
@@ -374,6 +374,54 @@ describe('cast plugin', () => {
     expect(analysis.completions.map((item) => item.name)).toEqual(['甲', '乙']);
     expect(analysis.hoverLines.get('甲')).toEqual(['规范名：甲']);
     expect(analysis.hoverLines.get('乙')).toEqual(['规范名：甲']);
+  });
+
+  it('localizes diagnostics, hover, and completion details with English fallback', () => {
+    const source = [
+      '---',
+      'casting:',
+      '  characters:',
+      '    - name: 甲',
+      '      aliases: [乙]',
+      '      actor: 演员',
+      '  groups:',
+      '    - name: 甲',
+      '---',
+      '@甲',
+      '',
+    ].join('\n');
+    const english = analyze(source, 'en');
+    expect(english.diagnostics.map((diagnostic) => diagnostic.message)).toEqual([
+      'Name "甲" matches multiple identities: 甲, 甲 (group).',
+      'Name "甲" matches multiple identities: 甲, 甲 (group).',
+    ]);
+    expect(english.hoverLines.get('甲')).toEqual(['Candidates: 甲, 甲 (group)']);
+    expect(english.completions.find((item) => item.name === '甲')?.detail).toBe(
+      'Character: 甲 · Actor: 演员 (ambiguous: 甲, 甲 (group))',
+    );
+
+    const fallback = analyze(source, 'fr-FR');
+    expect(fallback.diagnostics.map((diagnostic) => diagnostic.message)).toEqual(
+      english.diagnostics.map((diagnostic) => diagnostic.message),
+    );
+    expect(fallback.hoverLines.get('甲')).toEqual(english.hoverLines.get('甲'));
+    expect(fallback.completions.find((item) => item.name === '甲')?.detail).toBe(
+      english.completions.find((item) => item.name === '甲')?.detail,
+    );
+
+    const groupSource = [
+      '---',
+      'casting:',
+      '  groups:',
+      '    - name: 合唱队',
+      '      members: [水手, 阿岚]',
+      '---',
+      '@合唱队',
+      '',
+    ].join('\n');
+    const group = analyze(groupSource, 'en');
+    expect(group.hoverLines.get('合唱队')).toEqual(['Group: 合唱队', 'Members: 水手, 阿岚']);
+    expect(group.completions[0]?.detail).toBe('Group: 合唱队 · Members: 水手, 阿岚');
   });
 
   it('leaves the snapshot, parse result, and source untouched', () => {

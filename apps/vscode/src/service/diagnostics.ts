@@ -1,3 +1,4 @@
+import { formatDiagnosticMessage } from 'remark-dramark/v1';
 import type {
   EditorPlugin,
   PluginAnalysis,
@@ -32,6 +33,7 @@ export function buildDiagnostics(
   snapshot: Snapshot,
   options: ServiceOptions,
   contributions: readonly PluginContribution[],
+  locale = 'en',
 ): readonly ServiceDiagnostic[] {
   const collected: ServiceDiagnostic[] = [];
 
@@ -42,7 +44,7 @@ export function buildDiagnostics(
       source: 'dramark',
       code: diagnostic.code,
       severity: diagnostic.severity,
-      message: diagnostic.message,
+      message: formatDiagnosticMessage(diagnostic, locale),
     });
   }
 
@@ -54,7 +56,7 @@ export function buildDiagnostics(
         source: 'dramark-lint',
         code: issue.code,
         severity: issue.severity,
-        message: issue.message,
+        message: formatDiagnosticMessage(issue, locale),
       });
     }
   }

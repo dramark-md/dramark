@@ -2,42 +2,42 @@
   "DraMark Character Declaration": {
     "prefix": "dm-char",
     "body": [
-      "@${1:角色}${2: [${3:情绪}]}",
+      "@${1:Character}${2: [${3:Mood}]}",
       "$0"
     ],
-    "description": "DraMark: 角色声明 (@角色 [情绪])"
+    "description": "Declare a speaker and an optional mood"
   },
   "DraMark Song": {
     "prefix": "dm-song",
     "body": [
-      "\\$\\$ ${1:曲名}",
-      "@${2:角色}",
-      "${3:唱词}",
+      "\\$\\$ ${1:Title}",
+      "@${2:Character}",
+      "${3:Lyrics}",
       "\\$\\$",
       "$0"
     ],
-    "description": "DraMark: 歌曲段落 ($$ 曲名 ... $$)"
+    "description": "Start a song with a title and lyrics"
   },
   "DraMark In-Song Spoken Block": {
     "prefix": "dm-spoken-block",
     "body": [
       "++",
-      "@${1:角色}",
-      "${2:念白}",
+      "@${1:Character}",
+      "${2:Dialogue}",
       "++",
       "$0"
     ],
-    "description": "DraMark: 歌曲内念白切换 (++ ... ++)"
+    "description": "Insert spoken dialogue within a song"
   },
   "DraMark Translation Unit": {
     "prefix": "dm-translation",
     "body": [
-      "@${1:角色}",
-      "= ${2:原文}",
-      "${3:译文}",
+      "@${1:Character}",
+      "= ${2:Reference}",
+      "${3:Translation}",
       "$0"
     ],
-    "description": "DraMark: 译配单元 (@角色 / = 原文 / 译文)"
+    "description": "Pair reference text with a translation"
   },
   "DraMark Translation Exit": {
     "prefix": "dm-translation-end",
@@ -45,40 +45,40 @@
       "=",
       "$0"
     ],
-    "description": "DraMark: 结束当前译配单元 (顶层单独 =)"
+    "description": "End the current translation unit"
   },
   "DraMark Inline Cue": {
     "prefix": "dm-cue",
     "body": [
-      "^${1:提示内容}^",
+      "^${1:Cue}^",
       "$0"
     ],
-    "description": "DraMark: 行内 Cue (^...^)"
+    "description": "Insert an inline cue"
   },
   "DraMark Multiline Cue": {
     "prefix": "dm-cue-block",
     "body": [
       "^^",
-      "${1:提示内容}",
+      "${1:Cue}",
       "^^",
       "$0"
     ],
-    "description": "DraMark: 多行 Cue (^^ ... ^^)"
+    "description": "Insert a multiline cue"
   },
   "DraMark Action": {
     "prefix": "dm-action",
     "body": [
-      "{${1:动作}}",
+      "{${1:Action}}",
       "$0"
     ],
-    "description": "DraMark: 行内动作 ({...})"
+    "description": "Insert a stage action"
   },
   "DraMark Scene Comment": {
     "prefix": "dm-comment",
     "body": [
-      "% ${1:备注}",
+      "% ${1:Comment}",
       "$0"
     ],
-    "description": "DraMark: 行注释 (% 备注)"
+    "description": "Insert a line comment"
   }
 }

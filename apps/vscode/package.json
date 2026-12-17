@@ -1,7 +1,7 @@
 {
   "name": "dramark-rc1",
   "displayName": "DraMark RC1",
-  "description": "DraMark RC1 language support for Visual Studio Code",
+  "description": "%extension.description%",
   "publisher": "dramark",
   "version": "0.0.1",
   "license": "MIT",
@@ -51,53 +51,53 @@
     "snippets": [
       {
         "language": "dramark",
-        "path": "./snippets/dramark.json"
+        "path": "%snippets.path%"
       }
     ],
     "semanticTokenTypes": [
       {
         "id": "dramarkCharacter",
-        "description": "DraMark character declaration",
+        "description": "%token.dramarkCharacter%",
         "superType": "variable"
       },
       {
         "id": "dramarkMood",
-        "description": "DraMark performance mood or state",
+        "description": "%token.dramarkMood%",
         "superType": "decorator"
       },
       {
         "id": "dramarkScene",
-        "description": "DraMark scene description",
+        "description": "%token.dramarkScene%",
         "superType": "comment"
       },
       {
         "id": "dramarkSong",
-        "description": "DraMark sung text",
+        "description": "%token.dramarkSong%",
         "superType": "string"
       },
       {
         "id": "dramarkSpoken",
-        "description": "DraMark spoken text",
+        "description": "%token.dramarkSpoken%",
         "superType": "variable"
       },
       {
         "id": "dramarkAction",
-        "description": "DraMark stage action",
+        "description": "%token.dramarkAction%",
         "superType": "keyword"
       },
       {
         "id": "dramarkCue",
-        "description": "DraMark technical cue",
+        "description": "%token.dramarkCue%",
         "superType": "function"
       },
       {
         "id": "dramarkReference",
-        "description": "DraMark translation reference text",
+        "description": "%token.dramarkReference%",
         "superType": "comment"
       },
       {
         "id": "dramarkComment",
-        "description": "DraMark comment",
+        "description": "%token.dramarkComment%",
         "superType": "comment"
       }
     ],
@@ -143,12 +143,12 @@
         "dramark.lint.enabled": {
           "type": "boolean",
           "default": true,
-          "description": "Enable optional DraMark lint diagnostics."
+          "description": "%config.lint%"
         },
         "dramark.cast.enabled": {
           "type": "boolean",
           "default": true,
-          "description": "Enable the built-in Cast character table plugin."
+          "description": "%config.cast%"
         }
       }
     },

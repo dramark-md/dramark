@@ -6,13 +6,17 @@ import { DraMarkService } from './session.js';
 
 const fixtureSource = fs.readFileSync(new URL('../tests/fixtures/acceptance.dramark', import.meta.url), 'utf8');
 
-function createService(options: Partial<ServiceOptions> = {}, plugins: readonly EditorPlugin[] = [castPlugin]): DraMarkService {
+function createService(
+  options: Partial<ServiceOptions> = {},
+  plugins: readonly EditorPlugin[] = [castPlugin],
+  locale = 'zh-CN',
+): DraMarkService {
   return new DraMarkService(
     {
       lintEnabled: options.lintEnabled ?? true,
       enabledPlugins: options.enabledPlugins ?? ['cast'],
     },
-    { plugins },
+    { plugins, locale },
   );
 }
 
@@ -35,6 +39,33 @@ function hoverAt(service: DraMarkService, input: Input, source: string, lineText
 }
 
 describe('DraMarkService hover', () => {
+  it('localizes hover labels and falls back to English for unsupported locales', () => {
+    const service = createService({}, [castPlugin], 'en');
+    const input = open(service, fixtureSource);
+    expect(hoverAt(service, input, fixtureSource, '# 码头', 2).lines).toEqual(['Heading: 码头']);
+    expect(hoverAt(service, input, fixtureSource, '@阿岚\n', 2).lines).toEqual([
+      'Character declaration: 阿岚',
+      'Canonical name: 船长',
+    ]);
+    expect(hoverAt(service, input, fixtureSource, '$离岸啦$', 2).lines).toEqual([
+      'Speakers: 阿岚, 水手',
+      'Delivery: sung',
+      'Song: 起航',
+      'Canonical name: 船长',
+    ]);
+
+    const fallback = createService({}, [castPlugin], 'fr-FR');
+    const fallbackInput = open(fallback, fixtureSource);
+    expect(hoverAt(fallback, fallbackInput, fixtureSource, '@阿岚\n', 2).lines).toEqual([
+      'Character declaration: 阿岚',
+      'Canonical name: 船长',
+    ]);
+
+    const simplifiedChinese = createService({}, [castPlugin], 'zh-SG');
+    const zhInput = open(simplifiedChinese, fixtureSource);
+    expect(hoverAt(simplifiedChinese, zhInput, fixtureSource, '# 码头', 2).lines).toEqual(['标题：码头']);
+  });
+
   it('reports character declarations, performed text, scene, song context, and Cast lines for the acceptance fixture', () => {
     const service = createService();
     const input = open(service, fixtureSource);

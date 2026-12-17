@@ -14,6 +14,7 @@ import type {
   CompletionResult,
   SemanticToken,
 } from '../contracts.js';
+import { resolveLocale, type SupportedLocale } from '../i18n.js';
 import { analyzeSource } from '../libdramark/index.js';
 import { computeCompletions } from './completions.js';
 import { buildDiagnostics, type PluginContribution } from './diagnostics.js';
@@ -35,15 +36,17 @@ export class DraMarkService implements ServiceApi {
   private readonly sessions = new Map<string, Session>();
   private readonly analyze: (source: string) => AnalyzedDocument;
   private readonly pluginsById: ReadonlyMap<string, EditorPlugin>;
+  private readonly locale: SupportedLocale;
   private options: ServiceOptions;
   private nextToken = 1;
 
   constructor(options: Partial<ServiceOptions> = {}, dependencies: ServiceDependencies = {}) {
+    this.locale = resolveLocale(dependencies.locale);
     this.options = {
       lintEnabled: options.lintEnabled ?? true,
       enabledPlugins: options.enabledPlugins !== undefined ? [...options.enabledPlugins] : [],
     };
-    this.analyze = dependencies.analyze ?? analyzeSource;
+    this.analyze = dependencies.analyze ?? ((source) => analyzeSource(source, this.locale));
     const plugins = dependencies.plugins ?? [];
     const pluginsById = new Map<string, EditorPlugin>();
     for (const plugin of plugins) {
@@ -145,7 +148,7 @@ export class DraMarkService implements ServiceApi {
       seen.add(id);
       const plugin = this.pluginsById.get(id);
       if (!plugin) continue;
-      const analysis = plugin.analyze(snapshot);
+      const analysis = plugin.analyze(snapshot, this.locale);
       contributions.push({ plugin, analysis });
     }
     session.pluginCache.set(cacheKey, contributions);
@@ -160,7 +163,7 @@ export class DraMarkService implements ServiceApi {
     const current = this.getCurrent(input);
     if (!current) return undefined;
     const contributions = this.enabledContributions(current.session, current.snapshot);
-    return buildDiagnostics(current.snapshot, this.options, contributions);
+    return buildDiagnostics(current.snapshot, this.options, contributions, this.locale);
   }
 
   getCompletions(input: Input, offset: number): CompletionResult | undefined {
@@ -174,7 +177,7 @@ export class DraMarkService implements ServiceApi {
     const current = this.getCurrent(input);
     if (!current) return undefined;
     const contributions = this.enabledContributions(current.session, current.snapshot);
-    return computeHover(current.snapshot, contributions, offset);
+    return computeHover(current.snapshot, contributions, offset, this.locale);
   }
 
   getSemanticTokens(input: Input): readonly SemanticToken[] | undefined {
@@ -186,7 +189,7 @@ export class DraMarkService implements ServiceApi {
   getDocumentSymbols(input: Input): readonly DocumentSymbolNode[] | undefined {
     const current = this.getCurrent(input);
     if (!current) return undefined;
-    return computeDocumentSymbols(current.snapshot);
+    return computeDocumentSymbols(current.snapshot, this.locale);
   }
 
   getFoldingRanges(input: Input): readonly FoldRange[] | undefined {

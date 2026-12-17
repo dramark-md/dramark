@@ -18,6 +18,10 @@ function makeSnapshot(source: string): Snapshot {
   };
 }
 
+function collectSymbols(snapshot: Snapshot, locale = 'zh-CN'): readonly DocumentSymbolNode[] {
+  return computeDocumentSymbols(snapshot, locale);
+}
+
 function expectSymbolInvariants(snapshot: Snapshot, nodes: readonly DocumentSymbolNode[]): void {
   const sourceLength = snapshot.source.length;
   const visit = (node: DocumentSymbolNode, parentSpan: Span | undefined): void => {
@@ -49,9 +53,18 @@ function expectSymbolInvariants(snapshot: Snapshot, nodes: readonly DocumentSymb
 }
 
 describe('document symbols from headings and songs', () => {
+  it('localizes untitled placeholders and falls back to English', () => {
+    const source = '#\n$$\n唱\n$$\n';
+    const snapshot = makeSnapshot(source);
+    expect(collectSymbols(snapshot, 'en').map((node) => node.name)).toEqual(['Untitled heading']);
+    expect(collectSymbols(snapshot, 'en')[0]?.children.map((node) => node.name)).toEqual(['Untitled song']);
+    expect(collectSymbols(snapshot, 'zh-SG')[0]?.children.map((node) => node.name)).toEqual(['未命名歌曲']);
+    expect(collectSymbols(snapshot, 'fr-FR')[0]?.children.map((node) => node.name)).toEqual(['Untitled song']);
+  });
+
   it('builds the acceptance outline with a heading and its child song', () => {
     const snapshot = makeSnapshot(fixtureSource);
-    const nodes = computeDocumentSymbols(snapshot);
+    const nodes = collectSymbols(snapshot);
     expectSymbolInvariants(snapshot, nodes);
     expect(nodes).toHaveLength(1);
     const heading = nodes[0]!;
@@ -76,7 +89,7 @@ describe('document symbols from headings and songs', () => {
   it('uses stable readable placeholders for untitled headings and songs', () => {
     const untitledSong = '$$\n唱\n$$\n';
     const songSnapshot = makeSnapshot(untitledSong);
-    const songNodes = computeDocumentSymbols(songSnapshot);
+    const songNodes = collectSymbols(songSnapshot);
     expectSymbolInvariants(songSnapshot, songNodes);
     expect(songNodes).toEqual([
       {
@@ -90,7 +103,7 @@ describe('document symbols from headings and songs', () => {
 
     const emptyHeading = '#\n';
     const headingSnapshot = makeSnapshot(emptyHeading);
-    const headingNodes = computeDocumentSymbols(headingSnapshot);
+    const headingNodes = collectSymbols(headingSnapshot);
     expectSymbolInvariants(headingSnapshot, headingNodes);
     expect(headingNodes).toHaveLength(1);
     expect(headingNodes[0]).toMatchObject({
@@ -104,7 +117,7 @@ describe('document symbols from headings and songs', () => {
   it('keeps songs before the first heading at top level and nests songs that follow headings', () => {
     const source = '$$ 前\n唱\n$$\n# A\n@甲\n台词\n';
     const snapshot = makeSnapshot(source);
-    const nodes = computeDocumentSymbols(snapshot);
+    const nodes = collectSymbols(snapshot);
     expectSymbolInvariants(snapshot, nodes);
     expect(nodes.map((node) => [node.kind, node.name])).toEqual([
       ['song', '前'],
@@ -115,7 +128,7 @@ describe('document symbols from headings and songs', () => {
 
     const closedByHeading = '$$ 前\n唱\n# A\n@甲\n台词\n';
     const closedSnapshot = makeSnapshot(closedByHeading);
-    const closedNodes = computeDocumentSymbols(closedSnapshot);
+    const closedNodes = collectSymbols(closedSnapshot);
     expectSymbolInvariants(closedSnapshot, closedNodes);
     expect(closedNodes.map((node) => [node.kind, node.name])).toEqual([
       ['song', '前'],
@@ -127,7 +140,7 @@ describe('document symbols from headings and songs', () => {
   it('nests headings by level and places songs inside the deepest active heading section', () => {
     const source = '# 一\n## 二\n### 三\n## 四\n# 五\n';
     const snapshot = makeSnapshot(source);
-    const nodes = computeDocumentSymbols(snapshot);
+    const nodes = collectSymbols(snapshot);
     expectSymbolInvariants(snapshot, nodes);
     expect(nodes.map((node) => node.name)).toEqual(['一', '五']);
     expect(nodes[0]!.children.map((node) => node.name)).toEqual(['二', '四']);
@@ -149,7 +162,7 @@ describe('document symbols from headings and songs', () => {
 
     const withSongs = '# A\n$$ 一\n唱\n$$\n## B\n$$ 二\n唱\n$$\n# C\n';
     const songSnapshot = makeSnapshot(withSongs);
-    const songNodes = computeDocumentSymbols(songSnapshot);
+    const songNodes = collectSymbols(songSnapshot);
     expectSymbolInvariants(songSnapshot, songNodes);
     expect(songNodes.map((node) => node.name)).toEqual(['A', 'C']);
     expect(songNodes[0]!.children.map((node) => [node.kind, node.name])).toEqual([
@@ -164,7 +177,7 @@ describe('document symbols from headings and songs', () => {
   it('ends songs at root headings without including the heading and extends unclosed songs to EOF', () => {
     const source = '# A\n$$ 歌\n唱\n# B\n@甲\n台词\n';
     const snapshot = makeSnapshot(source);
-    const nodes = computeDocumentSymbols(snapshot);
+    const nodes = collectSymbols(snapshot);
     expectSymbolInvariants(snapshot, nodes);
     expect(nodes.map((node) => node.name)).toEqual(['A', 'B']);
     const headingA = nodes[0]!;
@@ -185,7 +198,7 @@ describe('document symbols from headings and songs', () => {
 
     const unclosed = '# A\n$$ 未完\n唱\n';
     const unclosedSnapshot = makeSnapshot(unclosed);
-    const unclosedNodes = computeDocumentSymbols(unclosedSnapshot);
+    const unclosedNodes = collectSymbols(unclosedSnapshot);
     expectSymbolInvariants(unclosedSnapshot, unclosedNodes);
     const unclosedSong = unclosedNodes[0]!.children[0]!;
     expect(unclosedSong.name).toBe('未完');
@@ -199,7 +212,7 @@ describe('document symbols from headings and songs', () => {
   it('keeps every untitled song in source order', () => {
     const source = '$$\n一\n$$\n$$\n二\n$$\n';
     const snapshot = makeSnapshot(source);
-    const nodes = computeDocumentSymbols(snapshot);
+    const nodes = collectSymbols(snapshot);
     expectSymbolInvariants(snapshot, nodes);
     const firstClose = source.indexOf('$$', 2);
     const secondStart = source.indexOf('$$', firstClose + 2);
@@ -224,7 +237,7 @@ describe('document symbols from headings and songs', () => {
   it('handles CRLF, BOM, and non-BMP offsets', () => {
     const source = '\uFEFF# 标题\r\n@甲\r\n$$ 歌\r\n唱\r\n$$\r\n';
     const snapshot = makeSnapshot(source);
-    const nodes = computeDocumentSymbols(snapshot);
+    const nodes = collectSymbols(snapshot);
     expectSymbolInvariants(snapshot, nodes);
     expect(nodes).toHaveLength(1);
     const heading = nodes[0]!;
@@ -244,7 +257,7 @@ describe('document symbols from headings and songs', () => {
 
     const emoji = '# 标题😀\n$$ 歌😀\n唱😀\n$$\n';
     const emojiSnapshot = makeSnapshot(emoji);
-    const emojiNodes = computeDocumentSymbols(emojiSnapshot);
+    const emojiNodes = collectSymbols(emojiSnapshot);
     expectSymbolInvariants(emojiSnapshot, emojiNodes);
     const emojiHeading = emojiNodes[0]!;
     expect(emojiHeading.span).toEqual({ start: 0, end: emoji.length });
@@ -265,18 +278,18 @@ describe('document symbols from headings and songs', () => {
   it('does not include scenes, cues, or comments in the outline', () => {
     const source = '# 场景\n@甲\n台词 ^提示^\n%%\n注释\n%%\n';
     const snapshot = makeSnapshot(source);
-    const nodes = computeDocumentSymbols(snapshot);
+    const nodes = collectSymbols(snapshot);
     expectSymbolInvariants(snapshot, nodes);
     expect(nodes).toHaveLength(1);
     expect(nodes[0]!.name).toBe('场景');
     expect(nodes[0]!.children).toEqual([]);
 
     const withoutHeadingsOrSongs = '@甲\n台词 ^提示^\n%%\n注释\n%%\n';
-    expect(computeDocumentSymbols(makeSnapshot(withoutHeadingsOrSongs))).toEqual([]);
+    expect(collectSymbols(makeSnapshot(withoutHeadingsOrSongs))).toEqual([]);
   });
 
   it('handles an empty document', () => {
     const snapshot = makeSnapshot('');
-    expect(computeDocumentSymbols(snapshot)).toEqual([]);
+    expect(collectSymbols(snapshot)).toEqual([]);
   });
 });

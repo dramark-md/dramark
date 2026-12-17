@@ -20,6 +20,7 @@ import type {
   YamlSeqNode,
 } from '../contracts.js';
 import type { ParseResult } from 'remark-dramark/v1';
+import { translate } from '../i18n.js';
 import { lineInfoAtOffset } from './lines.js';
 
 const metaFields = new Set(['title', 'author', 'locale', 'version']);
@@ -122,6 +123,7 @@ export function buildFrontmatterModel(
   source: string,
   result: ParseResult,
   lineStarts: readonly number[],
+  locale = 'en',
 ): FrontmatterModel | undefined {
   const block = result.blocks.find((candidate) => candidate.type === 'frontmatter');
   if (!block) return undefined;
@@ -172,7 +174,7 @@ export function buildFrontmatterModel(
         root.span.start,
         root.span.end,
         'YAML_ROOT_TYPE',
-        'Frontmatter root must be a mapping.',
+        translate(locale, 'yaml.rootMapping'),
       ));
     } else {
       const metaEntry = root.entries.find((entry) => entry.key === 'meta');
@@ -182,7 +184,7 @@ export function buildFrontmatterModel(
             metaEntry.value.span.start,
             metaEntry.value.span.end,
             'META_INVALID_TYPE',
-            'meta must be a mapping.',
+            translate(locale, 'yaml.metaMapping'),
           ));
         } else {
           for (const entry of metaEntry.value.entries) {
@@ -211,7 +213,7 @@ export function buildFrontmatterModel(
                 entry.value.span.start,
                 entry.value.span.end,
                 'META_INVALID_TYPE',
-                `meta.${entry.key} must be a string.`,
+                translate(locale, 'yaml.metaFieldString', entry.key),
               ));
             }
           }

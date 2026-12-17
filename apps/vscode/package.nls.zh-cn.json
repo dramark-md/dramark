@@ -1,0 +1,15 @@
+{
+  "extension.description": "为 Visual Studio Code 提供 DraMark RC1 语言支持",
+  "snippets.path": "./snippets/dramark.zh-cn.json",
+  "token.dramarkCharacter": "DraMark 角色声明",
+  "token.dramarkMood": "DraMark 表演情绪或状态",
+  "token.dramarkScene": "DraMark 场景描述",
+  "token.dramarkSong": "DraMark 唱词",
+  "token.dramarkSpoken": "DraMark 念白",
+  "token.dramarkAction": "DraMark 舞台动作",
+  "token.dramarkCue": "DraMark 技术提示",
+  "token.dramarkReference": "DraMark 译配参考文本",
+  "token.dramarkComment": "DraMark 注释",
+  "config.lint": "显示可选的 DraMark Lint 诊断。",
+  "config.cast": "启用内置的 Cast 人物表插件。"
+}

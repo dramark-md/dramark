@@ -326,7 +326,7 @@ class ExtensionController implements vscode.Disposable {
   constructor() {
     const options = readExtensionOptions();
     this.optionsKey = optionsKey(options);
-    this.service = createDefaultService(options);
+    this.service = createDefaultService(options, vscode.env.language);
     for (const source of DIAGNOSTIC_SOURCES) {
       const collection = vscode.languages.createDiagnosticCollection(`dramark-rc1-${source}`);
       this.collections.set(source, collection);

@@ -1,18 +1,23 @@
 import * as fs from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { EditorPlugin, PluginAnalysis, ServiceDiagnostic } from '../contracts.js';
+import { analyzeSource } from '../libdramark/index.js';
 import { castPlugin } from '../plugins/cast/index.js';
 import { DraMarkService } from './session.js';
 
 const fixtureSource = fs.readFileSync(new URL('../tests/fixtures/acceptance.dramark', import.meta.url), 'utf8');
 
-function createService(options: Partial<{ lintEnabled: boolean; enabledPlugins: readonly string[] }> = {}, plugins: readonly EditorPlugin[] = [castPlugin]): DraMarkService {
+function createService(
+  options: Partial<{ lintEnabled: boolean; enabledPlugins: readonly string[] }> = {},
+  plugins: readonly EditorPlugin[] = [castPlugin],
+  locale = 'zh-CN',
+): DraMarkService {
   return new DraMarkService(
     {
       lintEnabled: options.lintEnabled ?? true,
       enabledPlugins: options.enabledPlugins ?? ['cast'],
     },
-    { plugins },
+    { plugins, locale },
   );
 }
 
@@ -30,6 +35,73 @@ function removeLastClosingSong(source: string): string {
 }
 
 describe('DraMarkService diagnostics', () => {
+  it('formats parser and lint messages from typed issues by locale and English fallback', () => {
+    const unclosedSource = removeLastClosingSong(fixtureSource);
+    const analyzed = analyzeSource(unclosedSource);
+    const parserDiagnostic = analyzed.result.diagnostics[0]!;
+    const decoyResult = {
+      ...analyzed.result,
+      diagnostics: [{ ...parserDiagnostic, message: 'placeholder must not be matched' }],
+    };
+    const service = new DraMarkService(
+      { lintEnabled: true, enabledPlugins: [] },
+      {
+        analyze: () => ({ result: decoyResult, lint: analyzed.lint, model: analyzed.model }),
+        locale: 'en',
+      },
+    );
+    const input = openFixture(service, unclosedSource);
+    const diagnostics = service.getDiagnostics(input);
+    expect(diagnostics?.find((item) => item.source === 'dramark')?.message).toBe(
+      'Unclosed song. Check the opening line.',
+    );
+    expect(diagnostics?.find((item) => item.source === 'dramark-lint')?.message).toBe(
+      'The inline markers match the default delivery. Consider removing them.',
+    );
+
+    const chinese = createService({}, [castPlugin], 'zh-CN');
+    const chineseInput = openFixture(chinese, unclosedSource);
+    const chineseDiagnostics = chinese.getDiagnostics(chineseInput);
+    expect(chineseDiagnostics?.find((item) => item.source === 'dramark')?.message).toBe(
+      '歌曲未闭合，请检查开启行。',
+    );
+    expect(chineseDiagnostics?.find((item) => item.source === 'dramark-lint')?.message).toBe(
+      '行内唱念标记与所在段落的默认模式相同，可考虑移除。',
+    );
+
+    const fallback = createService({}, [castPlugin], 'fr-FR');
+    const fallbackInput = openFixture(fallback, unclosedSource);
+    const fallbackDiagnostics = fallback.getDiagnostics(fallbackInput);
+    expect(fallbackDiagnostics?.find((item) => item.source === 'dramark')?.message).toBe(
+      'Unclosed song. Check the opening line.',
+    );
+    expect(fallbackDiagnostics?.find((item) => item.source === 'dramark-lint')?.message).toBe(
+      'The inline markers match the default delivery. Consider removing them.',
+    );
+  });
+
+  it('localizes YAML and Cast diagnostics through the service locale', () => {
+    const yamlSource = '---\n- one\n---\n';
+    const yamlEnglish = createService({ lintEnabled: false }, [], 'en');
+    const yamlEnglishInput = openFixture(yamlEnglish, yamlSource);
+    expect(yamlEnglish.getDiagnostics(yamlEnglishInput)?.[0]?.message).toBe(
+      'Frontmatter root must be a mapping.',
+    );
+    const yamlChinese = createService({ lintEnabled: false }, [], 'zh-CN');
+    const yamlChineseInput = openFixture(yamlChinese, yamlSource);
+    expect(yamlChinese.getDiagnostics(yamlChineseInput)?.[0]?.message).toBe(
+      'Frontmatter 根节点必须是映射。',
+    );
+
+    const castSource = '---\ncasting: []\n---\n';
+    const castEnglish = createService({ lintEnabled: false }, [castPlugin], 'en');
+    const castEnglishInput = openFixture(castEnglish, castSource);
+    expect(castEnglish.getDiagnostics(castEnglishInput)?.[0]?.message).toBe('casting must be a mapping.');
+    const castChinese = createService({ lintEnabled: false }, [castPlugin], 'zh-CN');
+    const castChineseInput = openFixture(castChinese, castSource);
+    expect(castChinese.getDiagnostics(castChineseInput)?.[0]?.message).toBe('casting 必须是映射。');
+  });
+
   it('reports base lint from the acceptance fixture and toggles only lint', () => {
     const service = createService();
     const input = openFixture(service);

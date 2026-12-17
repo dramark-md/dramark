@@ -22,9 +22,9 @@ function deepFreeze<T extends object>(value: T): T {
   return value;
 }
 
-export function buildDocumentModel(source: string, result: ParseResult): DocumentModel {
+export function buildDocumentModel(source: string, result: ParseResult, locale = 'en'): DocumentModel {
   const lineStarts = computeLineStarts(source);
-  const frontmatter: FrontmatterModel | undefined = buildFrontmatterModel(source, result, lineStarts);
+  const frontmatter: FrontmatterModel | undefined = buildFrontmatterModel(source, result, lineStarts, locale);
   const declarationIndex: {
     declarations: CharacterDeclarationInfo[];
     speakers: SpeakerNameOccurrence[];
@@ -45,10 +45,10 @@ export function buildDocumentModel(source: string, result: ParseResult): Documen
   return deepFreeze(model);
 }
 
-export function analyzeSource(source: string): AnalyzedDocument {
+export function analyzeSource(source: string, locale = 'en'): AnalyzedDocument {
   const result = parseDraMark(source);
   const lint = lintDraMark(result);
-  const model = buildDocumentModel(source, result);
+  const model = buildDocumentModel(source, result, locale);
   const analyzed: AnalyzedDocument = { result, lint, model };
   return deepFreeze(analyzed);
 }

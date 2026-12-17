@@ -6,13 +6,17 @@ import { DraMarkService } from './session.js';
 
 const fixtureSource = fs.readFileSync(new URL('../tests/fixtures/acceptance.dramark', import.meta.url), 'utf8');
 
-function createService(options: Partial<ServiceOptions> = {}, plugins: readonly EditorPlugin[] = [castPlugin]): DraMarkService {
+function createService(
+  options: Partial<ServiceOptions> = {},
+  plugins: readonly EditorPlugin[] = [castPlugin],
+  locale = 'en',
+): DraMarkService {
   return new DraMarkService(
     {
       lintEnabled: options.lintEnabled ?? true,
       enabledPlugins: options.enabledPlugins ?? ['cast'],
     },
-    { plugins },
+    { plugins, locale },
   );
 }
 
@@ -399,5 +403,31 @@ describe('DraMarkService frontmatter completions', () => {
       'aliases: ',
       'actor: ',
     ]);
+  });
+});
+
+describe('DraMarkService completion localization', () => {
+  it('localizes Cast completion details and falls back to English', () => {
+    const source = [
+      '---',
+      'casting:',
+      '  characters:',
+      '    - name: 船长',
+      '      aliases: [阿岚]',
+      '      actor: 演员甲',
+      '---',
+      '@阿',
+      '',
+    ].join('\n');
+    const localized = (locale: string): string | undefined => {
+      const service = createService({}, [castPlugin], locale);
+      const input = open(service, source);
+      return service.getCompletions(input, source.indexOf('@阿') + 2)?.items
+        .find((item) => item.name === '阿岚')?.detail;
+    };
+    expect(localized('en')).toBe('Alias → 船长 · Actor: 演员甲');
+    expect(localized('zh-CN')).toBe('别名 → 船长 · 演员：演员甲');
+    expect(localized('zh-SG')).toBe('别名 → 船长 · 演员：演员甲');
+    expect(localized('fr-FR')).toBe('Alias → 船长 · Actor: 演员甲');
   });
 });

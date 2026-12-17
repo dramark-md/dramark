@@ -22,7 +22,10 @@
     ["\"", "\""],
     ["'", "'"]
   ],
-  "wordPattern": "[A-Za-z0-9_\\u3040-\\u30FF\\u3400-\\u4DBF\\u4E00-\\u9FFF\\uAC00-\\uD7AF\\uF900-\\uFAFF]+(?:['’.-][A-Za-z0-9_\\u3040-\\u30FF\\u3400-\\u4DBF\\u4E00-\\u9FFF\\uAC00-\\uD7AF\\uF900-\\uFAFF]+)*",
+  "wordPattern": {
+    "pattern": "[\\p{L}\\p{N}_][\\p{L}\\p{N}\\p{M}_]*(?:['\u2019.-][\\p{L}\\p{N}_][\\p{L}\\p{N}\\p{M}_]*)*",
+    "flags": "u"
+  },
   "indentationRules": {
     "increaseIndentPattern": "^\\s*(?:[-+*]|\\d+[.)])\\s+\\S",
     "decreaseIndentPattern": "^\\s*(?:[}\\])])"

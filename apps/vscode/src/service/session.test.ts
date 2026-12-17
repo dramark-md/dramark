@@ -10,14 +10,16 @@ const fixtureSource = fs.readFileSync(new URL('../tests/fixtures/acceptance.dram
 function createService(
   options: Partial<{ lintEnabled: boolean; enabledPlugins: readonly string[] }> = { lintEnabled: true, enabledPlugins: ['cast'] },
   plugins: readonly EditorPlugin[] = [castPlugin],
+  locale = 'zh-CN',
 ): { service: DraMarkService; analyzeCalls: () => number } {
   let calls = 0;
   const service = new DraMarkService(options, {
     analyze: (source: string) => {
       calls += 1;
-      return analyzeSource(source);
+      return analyzeSource(source, locale);
     },
     plugins,
+    locale,
   });
   return { service, analyzeCalls: () => calls };
 }
@@ -41,6 +43,9 @@ describe('DraMarkService sessions and snapshots', () => {
     expect(snapshot?.version).toBe(1);
     expect(Object.isFrozen(snapshot)).toBe(true);
     expect(service.getDiagnostics(document)).toEqual([]);
+    expect(service.getHover(document, document.source.indexOf('@甲') + 1)?.lines).toEqual([
+      'Character declaration: 甲',
+    ]);
   });
 
   it('keeps a session token across updates and drops caches only when version or source changes', () => {
@@ -176,9 +181,9 @@ describe('DraMarkService sessions and snapshots', () => {
     const countingCast: EditorPlugin = {
       id: 'cast',
       source: 'dramark-cast',
-      analyze(snapshot): PluginAnalysis {
+      analyze(snapshot, locale): PluginAnalysis {
         pluginCalls += 1;
-        return castPlugin.analyze(snapshot);
+        return castPlugin.analyze(snapshot, locale);
       },
     };
     const { service, analyzeCalls } = createService(

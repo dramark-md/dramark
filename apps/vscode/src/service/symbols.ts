@@ -6,6 +6,7 @@ import type {
   Span,
   SymbolNodeKind,
 } from '../contracts.js';
+import { translate } from '../i18n.js';
 import { lineInfoAtOffset } from '../libdramark/index.js';
 import { clampContainedSpan } from './ranges.js';
 
@@ -21,18 +22,15 @@ type SymbolEvent =
   | { readonly kind: 'heading'; readonly start: number; readonly level: number; readonly node: MutableSymbolNode }
   | { readonly kind: 'song'; readonly start: number; readonly node: MutableSymbolNode };
 
-const UNTITLED_HEADING = '未命名标题';
-const UNTITLED_SONG = '未命名歌曲';
-
 function clipSpan(start: number, end: number, limit: number): Span {
   const clippedStart = Math.max(0, Math.min(limit, start));
   const clippedEnd = Math.max(clippedStart, Math.min(limit, end));
   return { start: clippedStart, end: clippedEnd };
 }
 
-function headingNode(heading: HeadingInfo, span: Span): MutableSymbolNode {
+function headingNode(heading: HeadingInfo, span: Span, locale: string): MutableSymbolNode {
   return {
-    name: heading.title === '' ? UNTITLED_HEADING : heading.title,
+    name: heading.title === '' ? translate(locale, 'untitled.heading') : heading.title,
     kind: 'heading',
     span,
     selectionSpan: clampContainedSpan(heading.titleSpan, span),
@@ -40,7 +38,7 @@ function headingNode(heading: HeadingInfo, span: Span): MutableSymbolNode {
   };
 }
 
-function songNode(snapshot: Snapshot, song: SongInfo, span: Span): MutableSymbolNode {
+function songNode(snapshot: Snapshot, song: SongInfo, span: Span, locale: string): MutableSymbolNode {
   let selectionSpan: Span;
   if (song.titleSpan !== undefined) {
     selectionSpan = clampContainedSpan(song.titleSpan, span);
@@ -51,7 +49,7 @@ function songNode(snapshot: Snapshot, song: SongInfo, span: Span): MutableSymbol
     selectionSpan = { start, end };
   }
   return {
-    name: song.title === '' ? UNTITLED_SONG : song.title,
+    name: song.title === '' ? translate(locale, 'untitled.song') : song.title,
     kind: 'song',
     span,
     selectionSpan,
@@ -69,7 +67,7 @@ function toDocumentSymbol(node: MutableSymbolNode): DocumentSymbolNode {
   };
 }
 
-export function computeDocumentSymbols(snapshot: Snapshot): readonly DocumentSymbolNode[] {
+export function computeDocumentSymbols(snapshot: Snapshot, locale = 'en'): readonly DocumentSymbolNode[] {
   const sourceLength = snapshot.source.length;
   const headings = snapshot.model.headings;
   const events: SymbolEvent[] = [];
@@ -89,13 +87,13 @@ export function computeDocumentSymbols(snapshot: Snapshot): readonly DocumentSym
       kind: 'heading',
       start: span.start,
       level: heading.level,
-      node: headingNode(heading, span),
+      node: headingNode(heading, span, locale),
     });
   }
 
   for (const song of snapshot.model.songs) {
     const span = clipSpan(song.span.start, song.span.end, sourceLength);
-    const node = songNode(snapshot, song, span);
+    const node = songNode(snapshot, song, span, locale);
     events.push({ kind: 'song', start: span.start, node });
   }
 

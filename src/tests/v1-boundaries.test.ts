@@ -133,3 +133,49 @@ describe('RC1 inline mode opacity', () => {
     expect(visible(strong?.children)).toBe('$乙$');
   });
 });
+
+describe('RC1 spoken toggle boundaries', () => {
+  it.each(['++', '++   ', '++\t', '++ % 尾注', '++\t% 尾注', '++   % 尾注'])('toggles song mode and ownership at %j', toggle => {
+    const source = `$$\n@甲\n唱。\n${toggle}\n@乙\n说。\n++\n@丙\n唱。\n$$`;
+    const result = parseDraMark(source);
+
+    expect(result.diagnostics).toEqual([]);
+    expect(result.blocks.filter(({ type }) => type === 'dialogue').map(({ speakers, mode, value }) => [speakers, mode, value])).toEqual([
+      [['甲'], 'song', '唱。'],
+      [['乙'], 'spoken', '说。'],
+      [['丙'], 'song', '唱。'],
+    ]);
+    const start = result.blocks.find(({ type }) => type === 'spoken-start');
+    expect(start?.start).toBe(source.indexOf(toggle));
+    expect(start?.children?.filter(({ type }) => type === 'comment').map(({ value }) => value)).toEqual(toggle.includes('%') ? ['% 尾注'] : []);
+    expect(result.blocks.find(({ type }) => type === 'spoken-end')?.mode).toBe('spoken');
+  });
+
+  it.each(['+++', '++ 尾注', '++% 尾注', '++ \u00a0% 尾注', ' ++ % 尾注', '＋＋ % 尾注'])('keeps near-toggle line %j in the current sung line', line => {
+    const source = `$$\n@甲\n唱。\n${line}\n@乙\n说。\n$$`;
+    const result = parseDraMark(source);
+
+    expect(result.diagnostics).toEqual([]);
+    expect(result.blocks.some(({ type }) => type === 'spoken-start' || type === 'spoken-end')).toBe(false);
+    expect(result.blocks.filter(({ type }) => type === 'dialogue').map(({ speakers, mode, value }) => [speakers, mode, value])).toEqual([
+      [['甲'], 'song', '唱。'],
+      [['甲'], 'song', line],
+      [['乙'], 'song', '说。'],
+    ]);
+  });
+
+  it('keeps a commented ++ outside a song transparent to speakers and translation', () => {
+    const source = '@甲\n= Wait\n等\n++ \t % 尾注\n我。';
+    const result = parseDraMark(source);
+    const performed = result.blocks.filter(({ type }) => type === 'dialogue' || type === 'primary');
+
+    expect(result.diagnostics).toEqual([]);
+    expect(result.blocks.some(({ type }) => type === 'spoken-start' || type === 'spoken-end')).toBe(false);
+    expect(performed.map(({ type, speakers, value }) => [type, speakers, value])).toEqual([
+      ['primary', ['甲'], '等'],
+      ['primary', ['甲'], '我。'],
+    ]);
+    expect(performed[0]?.pair).toBe(performed[1]?.pair);
+    expect(result.blocks.filter(({ type }) => type === 'comment').map(({ value }) => value)).toEqual(['% 尾注']);
+  });
+});

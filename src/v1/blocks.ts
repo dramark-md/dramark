@@ -94,6 +94,7 @@ function hasOnlyWhitespace(value: string): boolean {
 }
 
 function isSpokenToggle(value: string): boolean {
+  if (!value.startsWith('++')) return false;
   return stripLineComment(value).body.replace(/[ \t]+$/, '') === '++';
 }
 

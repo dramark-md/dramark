@@ -1,5 +1,5 @@
 import { markdownRoot } from './markdown.js';
-import type { PhrasingContent } from 'mdast';
+import type { PhrasingContent, Root } from 'mdast';
 import { withMessage } from './messages.js';
 import type { Diagnostic, Inline } from './types.js';
 
@@ -11,6 +11,7 @@ interface Range {
 const escapedPunctuation = /[!"#$%&'()*+,-./:;<=>?@\\^_`{|}~]/u;
 
 function lineOffsets(source: string): number[] {
+  if (source.indexOf('\n') < 0 && source.indexOf('\r') < 0) return [0];
   const offsets = [0];
   for (let index = 0; index < source.length; index += 1) {
     if (source[index] === '\r' && source[index + 1] === '\n') {
@@ -373,8 +374,7 @@ function scanText(text: string, offset: number, context: 'body' | 'reference' | 
   return output;
 }
 
-function protectedRanges(source: string, offsets: number[]): Range[] {
-  const root = markdownRoot(source);
+function protectedRanges(source: string, offsets: number[], root: Root): Range[] {
   const ranges: Range[] = [];
   const visit = (node: object): void => {
     const typed = node as { type?: string; children?: object[] };
@@ -425,9 +425,9 @@ function mergeAdjacentText(nodes: Inline[]): Inline[] {
   return output;
 }
 
-function parseInlineMarkdown(text: string, offset: number, context: 'body' | 'reference' | 'cue'): Inline[] {
-  const root = markdownRoot(text);
-  const offsets = lineOffsets(text);
+function parseInlineMarkdown(text: string, offset: number, context: 'body' | 'reference' | 'cue', parsedRoot?: Root, parsedOffsets?: number[]): Inline[] {
+  const root = parsedRoot ?? markdownRoot(text);
+  const offsets = parsedOffsets ?? lineOffsets(text);
   const result: Inline[] = [];
   for (const child of root.children) {
     if (child.type === 'paragraph' || child.type === 'heading') result.push(...basicChildren(child.children, text, offsets, offset, context));
@@ -443,8 +443,10 @@ function parseInlineMarkdown(text: string, offset: number, context: 'body' | 're
 }
 
 export function parseInline(text: string, offset: number, context: 'body' | 'reference' | 'cue' = 'body'): Inline[] {
+  if (!text.includes('%')) return parseInlineMarkdown(text, offset, context);
   const offsets = lineOffsets(text);
-  const protectedSpans = protectedRanges(text, offsets);
+  const root = markdownRoot(text);
+  const protectedSpans = protectedRanges(text, offsets, root);
   const cues = cueRanges(text, context, protectedSpans);
   for (let index = 0; index < text.length; index += 1) {
     if (protectedSpans.some((range) => index >= range.start && index < range.end)) continue;
@@ -467,12 +469,14 @@ export function parseInline(text: string, offset: number, context: 'body' | 'ref
       ...parseInline(text.slice(end), offset + end, context),
     ];
   }
-  return parseInlineMarkdown(text, offset, context);
+  return parseInlineMarkdown(text, offset, context, root, offsets);
 }
 
 export function parseCue(raw: string, offset: number, diagnostics?: Diagnostic[]): Inline[] {
+  if (!/(?:^|\r\n|\r|\n)%%[ \t]*(?=\r\n|\r|\n|$)/u.test(raw)) return parseInline(raw, offset, 'cue');
   const lines: Range[] = [];
-  const protectedSpans = protectedRanges(raw, lineOffsets(raw));
+  const cueOffsets = lineOffsets(raw);
+  const protectedSpans = protectedRanges(raw, cueOffsets, markdownRoot(raw));
   const protectedLine = (line: Range): boolean => protectedSpans.some((range) => line.start >= range.start && line.start < range.end);
   let start = 0;
   for (let index = 0; index < raw.length;) {

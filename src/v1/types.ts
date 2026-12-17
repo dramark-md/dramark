@@ -8,6 +8,7 @@ export interface Span {
 export interface Diagnostic extends Span {
   code: 'UNCLOSED_SONG_CONTAINER' | 'NESTED_SONG_CONTAINER' | 'UNCLOSED_TECH_CUE' | 'UNCLOSED_COMMENT_BLOCK' | 'INVALID_CHARACTER_DECLARATION';
   severity: 'warning';
+  context?: 'cue';
   message: string;
 }
 

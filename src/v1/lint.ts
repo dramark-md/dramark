@@ -1,4 +1,5 @@
 import { lintBraces } from './braces.js';
+import { withMessage } from './messages.js';
 import type { Block, Inline, ParseResult, Span } from './types.js';
 
 export interface LintIssue extends Span {
@@ -58,13 +59,12 @@ function redundantModeIssues(nodes: Inline[], mode: Block['mode']): LintIssue[] 
     for (const node of children) {
       if (node.type === 'song' || node.type === 'spoken') {
         if (node.type === mode) {
-          issues.push({
+          issues.push(withMessage({
             start: node.start,
             end: node.end,
             severity: 'warning',
             code: 'REDUNDANT_MODE',
-            message: '行内唱念标记与所在段落的默认模式相同，可考虑移除。',
-          });
+          }));
         }
         continue;
       }
@@ -121,13 +121,12 @@ function nestedModeIssues(nodes: Inline[] = [], source: string): LintIssue[] {
           /[0-9]/.test(maskedInner[pair.start + 1] ?? '') && /[0-9]/.test(maskedInner[pair.end - 2] ?? '') &&
           /[0-9]/.test(maskedInner[pair.end] ?? '');
         if (!hasArithmeticDigits) {
-          issues.push({
+          issues.push(withMessage({
             start: innerStart + pair.start,
             end: innerStart + pair.end,
             severity: 'hint',
             code: 'NESTED_MODE',
-            message: '检查是否意外嵌套了演唱与念白标记。',
-          });
+          }));
         }
         searchFrom = pair.end;
       }
@@ -150,26 +149,24 @@ function arithmeticIssues(nodes: Inline[], source: string): LintIssue[] {
         if (!pair) break;
         if (/[0-9]/.test(maskedText[pair.start - 1] ?? '') && /[0-9]/.test(maskedText[pair.start + 1] ?? '') &&
           /[0-9]/.test(maskedText[pair.end - 2] ?? '') && /[0-9]/.test(maskedText[pair.end] ?? '')) {
-          issues.push({
+          issues.push(withMessage({
             start: innerStart + pair.start,
             end: innerStart + pair.end,
             severity: 'hint',
             code: 'ARITHMETIC_PLUS',
-            message: '若要保留算式中的加号，可将其转义。',
-          });
+          }));
         }
         searchFrom = pair.end;
       }
     } else if (node.type === 'spoken' && node.start > 0 && node.end < source.length && source[node.start] === '+' && source[node.end - 1] === '+' &&
       /[0-9]/.test(source[node.start - 1] ?? '') && /[0-9]/.test(source[node.start + 1] ?? '') &&
       /[0-9]/.test(source[node.end - 2] ?? '') && /[0-9]/.test(source[node.end] ?? '')) {
-      issues.push({
+      issues.push(withMessage({
         start: node.start,
         end: node.end,
         severity: 'hint',
         code: 'ARITHMETIC_PLUS',
-        message: '若要保留算式中的加号，可将其转义。',
-      });
+      }));
     }
     if (node.type === 'emphasis' || node.type === 'strong' || node.type === 'link' || node.type === 'song' || node.type === 'spoken') issues.push(...arithmeticIssues(node.children ?? [], source));
   }
@@ -211,10 +208,7 @@ export function lintDraMark(result: ParseResult): LintIssue[] {
     const maskedSource = maskProtected(result.source, block);
     for (const { text, offset } of physicalLineSlices(maskedSource, block)) {
       for (const issue of lintBraces(text, offset)) {
-        const message = issue.code === 'UNMATCHED_ACTION'
-          ? '动作括号未配对，请转义字面括号或补上对应括号。'
-          : '动作括号疑似嵌套，动作按第一个未转义的 } 闭合。';
-        issues.push({ ...issue, message });
+        issues.push(withMessage(issue));
       }
     }
   }

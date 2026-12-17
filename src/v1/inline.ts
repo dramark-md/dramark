@@ -1,5 +1,6 @@
 import { fromMarkdown } from 'mdast-util-from-markdown';
 import type { PhrasingContent, Root } from 'mdast';
+import { withMessage } from './messages.js';
 import type { Diagnostic, Inline } from './types.js';
 
 interface Range {
@@ -499,7 +500,7 @@ export function parseCue(raw: string, offset: number, diagnostics?: Diagnostic[]
     let closingIndex = lineIndex + 1;
     while (closingIndex < lines.length && (protectedLine(lines[closingIndex]!) || !/^%%[ \t]*$/u.test(raw.slice(lines[closingIndex]!.start, lines[closingIndex]!.end).replace(/[\r\n]+$/u, '')))) closingIndex += 1;
     if (closingIndex >= lines.length) {
-      diagnostics?.push({ code: 'UNCLOSED_COMMENT_BLOCK', severity: 'warning', start: offset + opening.start, end: offset + opening.end, message: 'Cue 内的块注释缺少闭合的 %% 行。' });
+      diagnostics?.push(withMessage({ code: 'UNCLOSED_COMMENT_BLOCK', severity: 'warning', start: offset + opening.start, end: offset + opening.end, context: 'cue' }));
       nodes.push(...parseInline(raw.slice(cursor, opening.start), offset + cursor, 'cue'));
       nodes.push({ type: 'text', value: raw.slice(opening.start, opening.end), start: offset + opening.start, end: offset + opening.end });
       cursor = opening.end;

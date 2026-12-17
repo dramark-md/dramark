@@ -1,5 +1,6 @@
 import { fromMarkdown } from 'mdast-util-from-markdown';
 import type { Node, Root } from 'mdast';
+import { withMessage } from './messages.js';
 import { parseCue, parseInline } from './inline.js';
 import type { Block, Diagnostic, Inline } from './types.js';
 
@@ -383,7 +384,7 @@ export function parseBlocks(source: string, diagnostics: Diagnostic[]): Block[] 
         lineIndex = close + 1;
         continue;
       }
-      diagnostics.push({ code: 'UNCLOSED_TECH_CUE', severity: 'warning', start: line.start, end: line.end, message: '多行 Cue 缺少闭合的 ^^ 行。' });
+      diagnostics.push(withMessage({ code: 'UNCLOSED_TECH_CUE', severity: 'warning', start: line.start, end: line.end }));
     }
     if (!info.protected && root && /^%%[ \t]*$/.test(line.content)) {
       let close = lineIndex + 1;
@@ -394,7 +395,7 @@ export function parseBlocks(source: string, diagnostics: Diagnostic[]): Block[] 
         lineIndex = close + 1;
         continue;
       }
-      diagnostics.push({ code: 'UNCLOSED_COMMENT_BLOCK', severity: 'warning', start: line.start, end: line.end, message: '块注释缺少闭合的 %% 行。' });
+      diagnostics.push(withMessage({ code: 'UNCLOSED_COMMENT_BLOCK', severity: 'warning', start: line.start, end: line.end }));
       addBlock(blocks, { type: speakers.length ? 'dialogue' : 'scene', start: line.start, end: line.end, speakers: [...speakers], mode: activeMode(), song, paragraph: nextParagraph(), value: line.content, children: [{ type: 'text', value: line.content, start: line.start, end: line.end }] });
       lineIndex += 1;
       continue;
@@ -411,7 +412,7 @@ export function parseBlocks(source: string, diagnostics: Diagnostic[]): Block[] 
         continue;
       }
       if (declaration) {
-        diagnostics.push({ code: 'INVALID_CHARACTER_DECLARATION', severity: 'warning', start: line.start, end: line.end, message: '角色声明格式无效，未切换当前角色。' });
+        diagnostics.push(withMessage({ code: 'INVALID_CHARACTER_DECLARATION', severity: 'warning', start: line.start, end: line.end }));
       }
     }
     if (!info.protected && root && /^@@(?:[ \t]+%.*|[ \t]*)$/.test(line.content)) {
@@ -438,7 +439,7 @@ export function parseBlocks(source: string, diagnostics: Diagnostic[]): Block[] 
         mode = 'spoken';
         spoken = false;
       } else {
-        diagnostics.push({ code: 'NESTED_SONG_CONTAINER', severity: 'warning', start: line.start, end: line.end, message: '歌曲尚未结束；此行按普通文本保留。' });
+        diagnostics.push(withMessage({ code: 'NESTED_SONG_CONTAINER', severity: 'warning', start: line.start, end: line.end }));
         addBlock(blocks, { type: speakers.length ? 'dialogue' : 'scene', start: line.start, end: line.end, speakers: [...speakers], mode: activeMode(), song, paragraph: nextParagraph(), value: line.content, children: parseContentLine(line) });
       }
       lineIndex += 1;
@@ -575,6 +576,6 @@ export function parseBlocks(source: string, diagnostics: Diagnostic[]): Block[] 
   }
   if (translation) closeTranslation({ start: source.length });
   if (speakers.length > 0) closeCharacter({ start: source.length });
-  if (song !== undefined) diagnostics.push({ code: 'UNCLOSED_SONG_CONTAINER', severity: 'warning', start: song, end: song, message: '歌曲未闭合，请检查开启行。' });
+  if (song !== undefined) diagnostics.push(withMessage({ code: 'UNCLOSED_SONG_CONTAINER', severity: 'warning', start: song, end: song }));
   return blocks;
 }

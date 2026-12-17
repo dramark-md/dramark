@@ -11,3 +11,4 @@ export function parseDraMark(source: string): ParseResult {
 
 export { lintDraMark } from './lint.js';
 export type { LintIssue } from './lint.js';
+export { formatDiagnosticMessage, resolveMessageLocale, type MessageLocale } from './messages.js';

@@ -50,6 +50,7 @@ function physicalLines(source: string): PhysicalLine[] {
 
 function rootMarkdownInfo(source: string, lines: PhysicalLine[]): MarkdownLineInfo[] {
   const tree = markdownRoot(source);
+  const base = lines[0]?.start ?? 0;
   const info = lines.map((): MarkdownLineInfo => ({ protected: false, rootHeading: false, rootThematicBreak: false, blockStart: -1, blockEnd: -1 }));
   const lineForOffset = (offset: number): number => {
     let low = 0;
@@ -66,15 +67,15 @@ function rootMarkdownInfo(source: string, lines: PhysicalLine[]): MarkdownLineIn
   const visit = (node: Node, parents: Node[]): void => {
     const position = node.position;
     if (position?.start.offset !== undefined && position.end.offset !== undefined) {
-      const first = lineForOffset(position.start.offset);
-      const last = lineForOffset(Math.max(position.start.offset, position.end.offset - 1));
+      const first = lineForOffset(base + position.start.offset);
+      const last = lineForOffset(base + Math.max(position.start.offset, position.end.offset - 1));
       const forbidden = node.type === 'code' || node.type === 'html' && !parents.some((parent) => parent.type === 'paragraph' || parent.type === 'heading');
       for (let lineIndex = first; lineIndex <= last; lineIndex += 1) {
         if (forbidden) info[lineIndex].protected = true;
         if (parents.length === 0) {
           info[lineIndex].block = node;
-          info[lineIndex].blockStart = position.start.offset;
-          info[lineIndex].blockEnd = position.end.offset;
+          info[lineIndex].blockStart = base + position.start.offset;
+          info[lineIndex].blockEnd = base + position.end.offset;
           info[lineIndex].rootHeading = lineIndex === first && node.type === 'heading' && /^ {0,3}#{1,6}(?:[ \t]+|$)/.test(lines[lineIndex].content);
           info[lineIndex].rootThematicBreak = lineIndex === first && node.type === 'thematicBreak';
         }
@@ -89,8 +90,60 @@ function rootMarkdownInfo(source: string, lines: PhysicalLine[]): MarkdownLineIn
   return info;
 }
 
+function maskedMarkdownInfo(lines: PhysicalLine[], maskedRows: Set<number>): MarkdownLineInfo[] {
+  const source = lines.map((line, index) => maskedRows.has(index) ? `${' '.repeat(line.content.length)}${line.ending}` : line.raw).join('');
+  const info = rootMarkdownInfo(source, lines);
+  const boundaries = [...maskedRows].filter(index =>
+    info[index].protected && info[index].block?.type === 'list' && isRootCandidate(lines[index]));
+  if (!boundaries.length) return info;
+  let start = 0;
+  return [...boundaries, lines.length].flatMap(end => {
+    const offset = lines[start].start;
+    const limit = end === lines.length ? source.length : lines[end - 1].end - lines[end - 1].ending.length;
+    const segment = rootMarkdownInfo(source.slice(offset, limit), lines.slice(start, end));
+    start = end;
+    return segment;
+  });
+}
+
+function markdownProtection(source: string, lines: PhysicalLine[]) {
+  const initial = rootMarkdownInfo(source, lines);
+  let start = 0;
+  let scan = initial;
+  return {
+    at(index: number): Pick<MarkdownLineInfo, 'protected' | 'rootHeading'> {
+      const line = lines[index];
+      if (index >= start + scan.length && (scan.length || /^(?: {0,3}(?:~~~|```|<)| {1,3}#)/.test(line.content))) {
+        const end = Math.min(lines.length, start + Math.max(8, index - start + 1, scan.length * 2));
+        const offset = lines[start].start;
+        scan = rootMarkdownInfo(source.slice(offset, lines[end - 1].end), lines.slice(start, end));
+      }
+      const info = scan[index - start] ?? { protected: false, rootHeading: /^#{1,6}(?:[ \t]+|$)/.test(line.content) };
+      if (scan !== initial && !info.protected && isRootCandidate(line)) {
+        if (initial[index].protected) {
+          start = index + 1;
+          scan = [];
+        } else {
+          start = 0;
+          scan = initial;
+        }
+      }
+      return info;
+    },
+    resumeAfter(index: number): void {
+      if (scan[index - start]?.protected === false) return;
+      start = index + 1;
+      scan = [];
+    },
+  };
+}
+
 function hasOnlyWhitespace(value: string): boolean {
   return /^[ \t]*$/.test(value);
+}
+
+function isReferenceContinuation(value: string): boolean {
+  return value.startsWith('  ') && !hasOnlyWhitespace(value);
 }
 
 function isSpokenToggle(value: string): boolean {
@@ -98,7 +151,12 @@ function isSpokenToggle(value: string): boolean {
   return stripLineComment(value).body.replace(/[ \t]+$/, '') === '++';
 }
 
-function isRootLine(line: PhysicalLine, info: MarkdownLineInfo): boolean {
+function songTitle(value: string): string {
+  const body = value.includes('%') ? stripLineComment(value).body : value;
+  return body.slice(2).replace(/^[ \t]/, '').trim();
+}
+
+function isRootLine(line: PhysicalLine, info: Pick<MarkdownLineInfo, 'protected'>): boolean {
   return !info.protected && !/^[ \t]/.test(line.content) && !line.content.startsWith('>') && !/^(?:[*+-] +|\d+[.)] +)/.test(line.content);
 }
 
@@ -244,7 +302,9 @@ function directiveComments(value: string, offset: number): Inline[] {
 }
 
 function lineIsTransparent(nodes: Inline[]): boolean {
-  return nodes.some((node) => node.type === 'cue' || node.type === 'comment') && nodes.every((node) => node.type === 'cue' || node.type === 'comment' || node.type === 'text' && /^[ \t]*$/.test(node.value ?? ''));
+  return nodes.some(node => node.type === 'cue' || node.type === 'comment')
+    && nodes.every(node => node.type === 'cue' || node.type === 'comment' || node.type === 'break'
+      || node.type === 'text' && hasOnlyWhitespace(node.value ?? ''));
 }
 
 export function parseBlocks(source: string, diagnostics: Diagnostic[]): Block[] {
@@ -278,40 +338,68 @@ export function parseBlocks(source: string, diagnostics: Diagnostic[]): Block[] 
   const bodyOffset = bodyLines[0].start;
   const bodySource = source.slice(bodyOffset);
   const localLines = bodyLines.map((line) => ({ ...line, start: line.start - bodyOffset, end: line.end - bodyOffset }));
-  const initialInfo = rootMarkdownInfo(bodySource, localLines);
+  const protection = markdownProtection(bodySource, localLines);
   const maskedRows = new Set<number>();
-  for (let index = 0; index < localLines.length; index += 1) {
-    const line = localLines[index];
-    if (initialInfo[index].protected || !isRootCandidate(line)) continue;
-    if (/^\^\^[ \t]*$/.test(line.content) || /^%%[ \t]*$/.test(line.content)) {
-      const delimiter = line.content.startsWith('^^') ? /^\^\^[ \t]*$/ : /^%%[ \t]*$/;
-      let close = index + 1;
-      while (close < localLines.length && !delimiter.test(localLines[close].content)) close += 1;
-      if (close < localLines.length) {
-        for (let row = index; row <= close; row += 1) maskedRows.add(row);
-        index = close;
-      }
-    }
-  }
+  const attachmentCandidates = new Map<number, Inline[]>();
+  let inSong = false;
   let hasSpeaker = false;
   let referenceHanging = false;
   for (let index = 0; index < localLines.length; index += 1) {
     const line = localLines[index];
-    const unprotectedRoot = !initialInfo[index].protected && isRootLine(line, initialInfo[index]);
-    if (referenceHanging) {
-      if (hasOnlyWhitespace(line.content)) referenceHanging = false;
-      else if (/^ {2,}\S/.test(line.content)) maskedRows.add(index);
-      else if (unprotectedRoot && /^=(?:[ \t]|$)/.test(line.content)) referenceHanging = line.content.length > 1 && line.content[1] === ' ';
-      else if (unprotectedRoot && (line.content.startsWith('@') || /^\$\$(?:[ \t]|$)/.test(line.content) || /^\+\+(?:[ \t]|$)/.test(line.content) || /^@@(?:[ \t]|$)/.test(line.content) || /^---[ \t]*$/.test(line.content))) referenceHanging = false;
-      else referenceHanging = false;
+    if (referenceHanging && isReferenceContinuation(line.content)) {
+      maskedRows.add(index);
+      protection.resumeAfter(index);
+      continue;
     }
-    if (!unprotectedRoot) continue;
-    if (line.content.startsWith('@') && !line.content.startsWith('@@')) hasSpeaker = parseCharacterLine(line.content)?.valid ?? hasSpeaker;
-    else if (/^@@(?:[ \t]|$)/.test(line.content) || /^---[ \t]*$/.test(line.content)) hasSpeaker = false;
-    if (/^=(?:[ \t]|$)/.test(line.content) && hasSpeaker) referenceHanging = line.content.length > 1 && line.content[1] === ' ';
+    if (referenceHanging && /^[ \t]*[%^]/.test(line.content) && !isRootCandidate(line)) {
+      const nodes = parseContentLine(bodyLines[index]);
+      attachmentCandidates.set(index, nodes);
+      if (lineIsTransparent(nodes)) continue;
+    }
+    const info = protection.at(index);
+    if (!info.protected && isRootCandidate(line)) {
+      maskedRows.add(index);
+      if (/^\^\^[ \t]*$/.test(line.content) || /^%%[ \t]*$/.test(line.content)) {
+        const delimiter = line.content.startsWith('^^') ? /^\^\^[ \t]*$/ : /^%%[ \t]*$/;
+        let close = index + 1;
+        while (close < localLines.length && !delimiter.test(localLines[close].content)) close += 1;
+        if (close < localLines.length) {
+          for (let row = index + 1; row <= close; row += 1) maskedRows.add(row);
+          protection.resumeAfter(close);
+          index = close;
+          continue;
+        }
+      }
+    }
+    if (info.rootHeading) {
+      referenceHanging = false;
+      hasSpeaker = false;
+      inSong = false;
+      continue;
+    }
+    if (!isRootLine(line, info)) {
+      referenceHanging = false;
+      continue;
+    }
+    const toggle = isSpokenToggle(line.content);
+    if (!inSong && toggle) continue;
+    referenceHanging = false;
+    if (/^\$\$(?:[ \t]|$)/.test(line.content)) {
+      if (!inSong || !songTitle(line.content)) {
+        inSong = !inSong;
+        hasSpeaker = false;
+      }
+    } else if (toggle || /^@@(?:[ \t]+%.*|[ \t]*)$/.test(line.content) || /^---[ \t]*$/.test(line.content)) {
+      hasSpeaker = false;
+    } else if (line.content.startsWith('@') && parseCharacterLine(line.content)?.valid) {
+      hasSpeaker = true;
+    }
+    if (hasSpeaker && line.content.startsWith('= ')) {
+      const body = line.content.includes('%') ? stripLineComment(line.content).body : line.content;
+      referenceHanging = !hasOnlyWhitespace(body.slice(1));
+    }
   }
-  const maskedSource = localLines.map((line, index) => maskedRows.has(index) || isRootCandidate(line) && !initialInfo[index].protected ? `${' '.repeat(line.content.length)}${line.ending}` : line.raw).join('');
-  const bodyInfo = rootMarkdownInfo(maskedSource, localLines);
+  const bodyInfo = maskedMarkdownInfo(localLines, maskedRows);
   let speakers: string[] = [];
   let mood: string | undefined;
   let song: number | undefined;
@@ -411,8 +499,7 @@ export function parseBlocks(source: string, diagnostics: Diagnostic[]): Block[] 
     }
     if (!info.protected && root && /^\$\$(?:[ \t]|$)/.test(line.content)) {
       paragraph = 0;
-      const { body } = stripLineComment(line.content);
-      const title = body.slice(2).replace(/^[ \t]/, '').trim();
+      const title = songTitle(line.content);
       if (song === undefined) {
         closeCharacter(line);
         song = line.start;
@@ -487,7 +574,7 @@ export function parseBlocks(source: string, diagnostics: Diagnostic[]): Block[] 
       lineIndex += 1;
       continue;
     }
-    let nodes: Inline[] | undefined;
+    let nodes = attachmentCandidates.get(lineIndex);
     const contentNodes = (): Inline[] => nodes ??= parseContentLine(line);
     if ((translation || !info.protected) && lineIsTransparent(contentNodes())) {
       for (const node of contentNodes()) {
@@ -500,7 +587,7 @@ export function parseBlocks(source: string, diagnostics: Diagnostic[]): Block[] 
       continue;
     }
     if (translation) {
-      if (translation.phase === 'reference' && /^ {2,}\S/.test(line.content)) {
+      if (translation.phase === 'reference' && isReferenceContinuation(line.content)) {
         const value = line.content.slice(2);
         addBlock(blocks, { type: 'reference', start: line.start, end: line.end, speakers: [...speakers], mode: activeMode(), song, pair: translation.pair, paragraph: translation.paragraph, value, children: parseInline(value, line.start + 2, 'reference') });
         lineIndex += 1;

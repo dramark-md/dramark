@@ -21,6 +21,12 @@ describe('RC1 precedence across block boundaries', () => {
     expect(blocks.find(b => b.value === '好。')).toMatchObject({ type: 'dialogue', speakers: ['丙'] });
   });
 
+  it('lets a speaker interrupt a list after a fence inside a block comment', () => {
+    const { blocks } = parseDraMark('- 乙\n%%\n~~~\n%%\n  续\n@乙\n走。');
+    expect(blocks.find(b => b.type === 'comment')?.value).toBe('~~~\n');
+    expect(blocks.find(b => b.value === '走。')).toMatchObject({ type: 'dialogue', speakers: ['乙'] });
+  });
+
   it('prioritizes hanging references over an HTML opener', () => {
     const { blocks } = parseDraMark('@甲\n= Go\n  <div>\n  ^^\n走。\n@@\n停。');
     expect(blocks.filter(b => b.type === 'reference').map(b => b.value)).toEqual(['Go', '<div>', '^^']);
@@ -221,5 +227,128 @@ describe('RC1 differential regressions', () => {
     expect(blocks[1].children).toMatchObject([
       { type: 'song', children: [{ type: 'text', value: '\ufeff乙', start: 4, end: 6 }] },
     ]);
+  });
+});
+
+describe('RC1 translation continuation boundaries', () => {
+  it.each([
+    ['a line comment', '%'],
+    ['an indented cue', ' ^灯^'],
+    ['a spoken toggle outside a song', '++'],
+    ['a multi-line cue', '^^\n@@\n\n^^'],
+    ['a block comment', '%%\n@@\n\n%%'],
+  ])('keeps a hanging reference across %s before a fenced-looking continuation', (_label, attachment) => {
+    const source = `@甲\n= A\n${attachment}\n  ~~~\n译\n@乙\n好`;
+    const { blocks, diagnostics } = parseDraMark(source);
+    const references = blocks.filter(({ type }) => type === 'reference');
+    const pair = references[0]?.pair;
+
+    expect(diagnostics).toEqual([]);
+    expect(typeof pair).toBe('number');
+    expect(references.map(({ value }) => value)).toEqual(['A', '~~~']);
+    expect(references[1]?.pair).toBe(pair);
+    expect(blocks.some(({ type }) => type === 'code')).toBe(false);
+    expect(blocks.find(({ value }) => value === '译')).toMatchObject({ type: 'primary', speakers: ['甲'], pair });
+    expect(blocks.filter(({ type }) => type === 'character').map(({ speakers }) => speakers)).toEqual([['甲'], ['乙']]);
+    expect(blocks.find(({ value }) => value === '好')).toMatchObject({ type: 'dialogue', speakers: ['乙'] });
+  });
+
+  it.each(['%\n', ''])('closes a real fence after a fence-like reference with %j inside the code', extra => {
+    const { blocks } = parseDraMark(`@甲\n= A\n  ~~~\n~~~\n= B\n${extra}  ~~~\n@乙\n好`);
+    expect(blocks.filter(b => b.type === 'reference').map(b => b.value)).toEqual(['A', '~~~']);
+    expect(blocks.filter(b => b.type === 'code').map(b => b.value)).toEqual([
+      '~~~', '= B', ...(extra ? ['%'] : []), '  ~~~',
+    ]);
+    expect(blocks.find(b => b.value === '@乙')).toMatchObject({ type: 'character', speakers: ['乙'] });
+    expect(blocks.find(b => b.value === '好')).toMatchObject({ type: 'dialogue', speakers: ['乙'] });
+  });
+
+  it.each(['%\n', ''])('respects @@ after an HTML-like reference with %j before the real fence', extra => {
+    const { blocks } = parseDraMark(`@甲\n= A\n  <div>\n@@\n\n= B\n${extra}  ~~~\n@乙`);
+    expect(blocks.filter(b => b.type === 'reference').map(b => b.value)).toEqual(['A', '<div>']);
+    expect(blocks.find(b => b.value === '= B')).toMatchObject({ type: 'scene', speakers: [] });
+    expect(blocks.filter(b => b.type === 'code').map(b => b.value)).toEqual(['  ~~~', '@乙']);
+    expect(blocks.filter(b => b.type === 'character').map(b => b.speakers)).toEqual([['甲']]);
+  });
+
+  it.each(['@甲\n= A\n  ~~~', '^^\n~~~\n^^'])('ends a list fence before a root speaker after %j', prefix => {
+    const { blocks } = parseDraMark(`${prefix}\n- ~~~\n@丁\n好`);
+    const list = blocks.filter(b => b.type === 'list');
+    expect(list.map(b => b.value)).toEqual(['- ~~~']);
+    expect(list[0].markdown?.position?.end.offset).toBe('- ~~~'.length);
+    expect(blocks.find(b => b.value === '@丁')).toMatchObject({ type: 'character', speakers: ['丁'] });
+    expect(blocks.find(b => b.value === '好')).toMatchObject({ type: 'dialogue', speakers: ['丁'] });
+  });
+
+  it('keeps attachment anchors and the next speaker after a fence-like continuation', () => {
+    const source = '@甲\n= A\n  ~~~\n' + '% 注\n'.repeat(12) + '^^\n@@\n^^\n  B\n译\n@乙\n好';
+    const { blocks } = parseDraMark(source);
+    expect(blocks.filter(b => b.type === 'comment')).toHaveLength(12);
+    expect(blocks.find(b => b.type === 'cue')).toMatchObject({ value: '@@\n', speakers: ['甲'] });
+    expect(blocks.filter(b => b.type === 'reference').map(b => b.value)).toEqual(['A', '~~~', 'B']);
+    expect(blocks.find(b => b.value === '译')).toMatchObject({ type: 'primary', pair: source.indexOf('='), speakers: ['甲'] });
+    expect(blocks.find(b => b.value === '好')).toMatchObject({ type: 'dialogue', speakers: ['乙'] });
+  });
+
+  it('keeps a cue and line comment separated by two spaces transparent', () => {
+    const source = '@甲\n= A\n^灯^  % 注\n  $唱$';
+    const { blocks, diagnostics } = parseDraMark(source);
+    const references = blocks.filter(({ type }) => type === 'reference');
+    const pair = references[0]?.pair;
+    const cueStart = source.indexOf('^灯^');
+    const commentStart = source.indexOf('%');
+    const commentEnd = source.indexOf('\n', commentStart);
+
+    expect(diagnostics).toEqual([]);
+    expect(typeof pair).toBe('number');
+    expect(references.map(({ value }) => value)).toEqual(['A', '$唱$']);
+    expect(references[1]?.pair).toBe(pair);
+    expect(blocks.find(({ type }) => type === 'cue')).toMatchObject({ start: cueStart, end: cueStart + 3, value: '灯', speakers: ['甲'] });
+    expect(blocks.find(({ type }) => type === 'comment')).toMatchObject({ start: commentStart, end: commentEnd, value: '% 注', speakers: ['甲'] });
+    expect(blocks.some(({ type }) => type === 'primary')).toBe(false);
+    expect(references[1]?.children).toMatchObject([{ type: 'text', value: '$唱$' }]);
+  });
+
+  it.each(['= % 结束', '  \t', '译'])('protects a real fence after %s and a comment', boundary => {
+    const { blocks } = parseDraMark(`@甲\n= A\n${boundary}\n% 注\n  ~~~\n@乙\n好\n  ~~~`);
+    expect(blocks.find(b => b.value === '@乙')?.type).toBe('code');
+    expect(blocks.filter(b => b.type === 'character').map(b => b.speakers)).toEqual([['甲']]);
+  });
+
+  it.each(['@甲\n$$ 歌', '$$\n@甲\n++', '@甲\n # 场'])('leaves code protected after a speaker boundary in %s', prefix => {
+    const { blocks } = parseDraMark(`${prefix}\n= A\n%\n  ~~~\n@乙\n  ~~~`);
+    expect(blocks.find(b => b.value === '@乙')?.type).toBe('code');
+    expect(blocks.some(b => b.type === 'reference')).toBe(false);
+  });
+
+  it('keeps the hard break before a comment when a line also has body text', () => {
+    const source = '@甲\n= A\n我^灯^  % 注\n  B';
+    const { blocks } = parseDraMark(source);
+    const primaries = blocks.filter(({ type }) => type === 'primary');
+    const lineBreak = inlineNodes(primaries[0]?.children ?? []).find(({ type }) => type === 'break');
+
+    expect(primaries.map(({ value }) => value)).toEqual(['我^灯^  % 注', '  B']);
+    expect(lineBreak).toBeDefined();
+    expect(source.slice(lineBreak?.start, lineBreak?.end)).toBe('  ');
+  });
+
+  it('keeps a tab-leading reference continuation and its source range after two spaces', () => {
+    const source = '@甲\n= A\n  \tB\n译';
+    const { blocks, diagnostics } = parseDraMark(source);
+    const references = blocks.filter(({ type }) => type === 'reference');
+    const pair = references[0]?.pair;
+    const continuation = references[1];
+    const continuationStart = source.indexOf('  \tB');
+    const child = continuation?.children?.[0];
+
+    expect(diagnostics).toEqual([]);
+    expect(typeof pair).toBe('number');
+    expect(references.map(({ value }) => value)).toEqual(['A', '\tB']);
+    expect(continuation?.pair).toBe(pair);
+    expect(continuation).toMatchObject({ type: 'reference', start: continuationStart, end: source.indexOf('\n', continuationStart) + 1, value: '\tB' });
+    expect(child).toMatchObject({ start: continuationStart + 2, end: continuationStart + 4 });
+    expect(source.slice(child?.start, child?.end)).toBe('\tB');
+    expect(blocks.find(({ value }) => value === '译')).toMatchObject({ type: 'primary', speakers: ['甲'], pair });
+    expect(blocks.some(({ type }) => type === 'code')).toBe(false);
   });
 });

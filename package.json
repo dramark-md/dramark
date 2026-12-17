@@ -42,6 +42,7 @@
     "build:docs": "bun run --cwd legacy/docs build",
     "dev:docs": "bun run --cwd legacy/docs dev",
     "test": "vitest",
+    "diff:v1": "bun run build:v1 && node dist/tests/diff/run.js",
     "test:run": "vitest run"
   },
   "license": "Apache-2.0",

@@ -35,3 +35,18 @@ console.log(lintDraMark(result));
 [一致性输入](../../spec/conformance-v1.json)按 ID 关联[独立语义断言](../../src/tests/v1-conformance.test.ts)。预期依据剧本含义编写，避免复制实际输出或按样例特判。保留输入原貌。按[分层测试约定](../../AGENTS.md#testing-priorities)检查源码回切、Lint 不变性和跨块归属。修改公开入口时还要构建并运行上面的 ESM 示例。
 
 用 `bun run test:run src/tests/v1-` 检查 RC1 用例和跨块回归，用 `bun run test:run` 检查全仓库。JSON 中的自然语言预期由测试逐步转换为断言，测试通过只证明已断言的行为。旧版示例可用作读取和位置检查，未经迁移不能直接验证新版演出语义。
+
+## 优化差分验收
+
+先在候选副本运行 `bun run build:v1`，再回到基线仓库根目录。下面的命令会重新构建当前工作区，并把它的 `dist/v1/index.js` 作为基线。候选入口须指向另一次构建。也可用 `--baseline` 指定已保留的基线入口，位置参数仍是候选入口。
+
+```sh
+bun run diff:v1 ../candidate/dist/v1/index.js --seed 42 --runs 4000
+bun run diff:v1 ../candidate/dist/v1/index.js --case fence-2028
+bun run diff:v1 ../candidate/dist/v1/index.js --seed 42 --runs 4000 --case generated-83
+```
+
+- [输入](../../src/tests/diff/corpus.ts)包括一致性向量、扩展验收稿、旧版样稿、已知反例、改变嵌套和闭符位置的边界组合，以及可重放的片段组合。默认种子为 42，追加 2,000 份生成稿。`--runs 0` 只跑固定部分。重放时使用同版生成器、相同种子及足以覆盖目标编号的次数。
+- [比较](../../src/tests/diff/compare.ts)逐份检查两端完整 ParseResult 和 Lint 返回值，保留 Markdown 树、段落和译配编号、源码区间与诊断。还检查源码保留、块顺序、范围合法性与 Lint 不修改结果。任一端抛错或违反检查也会失败。这个标准比跨实现的语义一致性更严格。发现差异时命令返回非零。
+- 每份输入按首个差异归组。每组首例先按行，再按 Unicode 码点[尝试删除片段](../../src/tests/diff/reduce.ts)，保留 CRLF，最多尝试 300 次。缩减要求差异字段及台词块数量的变化方向等特征一致。分组可能合并不同根因，缩减不保证全局最短，须结合原例和 RC1 预期判断。新增回归断言从剧本应有的含义出发。
+- 本地稿用 `--input path/to/script.dramark`，可重复传入。此时只比较指定文件，按参数顺序从 `file-0` 编号。工具跳过缩减，不输出稿件正文和差异值。请勿提交私稿或含私稿的日志。

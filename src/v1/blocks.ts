@@ -1,5 +1,5 @@
-import { fromMarkdown } from 'mdast-util-from-markdown';
-import type { Node, Root } from 'mdast';
+import { markdownRoot } from './markdown.js';
+import type { Node } from 'mdast';
 import { withMessage } from './messages.js';
 import { parseCue, parseInline } from './inline.js';
 import type { Block, Diagnostic, Inline } from './types.js';
@@ -49,7 +49,7 @@ function physicalLines(source: string): PhysicalLine[] {
 }
 
 function rootMarkdownInfo(source: string, lines: PhysicalLine[]): MarkdownLineInfo[] {
-  const tree = fromMarkdown(source);
+  const tree = markdownRoot(source);
   const info = lines.map((): MarkdownLineInfo => ({ protected: false, rootHeading: false, rootThematicBreak: false, blockStart: -1, blockEnd: -1 }));
   const lineForOffset = (offset: number): number => {
     let low = 0;
@@ -255,10 +255,6 @@ function lineIsTransparent(line: PhysicalLine): boolean {
   if (hasOnlyWhitespace(line.content)) return false;
   const nodes = parseInline(line.content, line.start);
   return nodes.some((node) => node.type === 'cue' || node.type === 'comment') && nodes.every((node) => node.type === 'cue' || node.type === 'comment' || node.type === 'text' && /^[ \t]*$/.test(node.value ?? ''));
-}
-
-function markdownRoot(source: string): Root {
-  return fromMarkdown(source);
 }
 
 export function parseBlocks(source: string, diagnostics: Diagnostic[]): Block[] {

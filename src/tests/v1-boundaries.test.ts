@@ -179,3 +179,29 @@ describe('RC1 spoken toggle boundaries', () => {
     expect(result.blocks.filter(({ type }) => type === 'comment').map(({ value }) => value)).toEqual(['% 尾注']);
   });
 });
+
+describe('RC1 differential regressions', () => {
+  it.each(['$ {转}唱$', '$ {转}唱$ % 注', '$唱{转} $'])('keeps the delimiters literal across an action in %j', line => {
+    const { blocks } = parseDraMark('@甲\n' + line);
+    const dialogue = blocks.find(block => block.type === 'dialogue');
+    expect(dialogue).toMatchObject({ speakers: ['甲'], mode: 'spoken' });
+    const nodes = dialogue?.children ?? [];
+    expect(nodes.map(node => node.type).filter(type => type !== 'comment')).toEqual(['text', 'action', 'text']);
+    expect(nodes.filter(node => node.type === 'text').map(node => node.value).join('').trimEnd())
+      .toBe(line.split(' %')[0].replace('{转}', ''));
+  });
+
+  it('consumes the document BOM once and keeps a later U+FEFF and UTF-16 positions', () => {
+    const source = '\ufeff@甲\r\n\ufeff台词😀';
+    const { blocks } = parseDraMark(source);
+    expect(blocks[0]).toMatchObject({ type: 'character', speakers: ['甲'], start: 1 });
+    expect(blocks[1].children).toEqual([{ type: 'text', value: '\ufeff台词😀', start: 5, end: source.length }]);
+  });
+
+  it('preserves U+FEFF at the start of an inline fragment', () => {
+    const { blocks } = parseDraMark('@甲\n$\ufeff乙$');
+    expect(blocks[1].children).toMatchObject([
+      { type: 'song', children: [{ type: 'text', value: '\ufeff乙', start: 4, end: 6 }] },
+    ]);
+  });
+});

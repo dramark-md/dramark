@@ -1,5 +1,5 @@
-import { fromMarkdown } from 'mdast-util-from-markdown';
-import type { PhrasingContent, Root } from 'mdast';
+import { markdownRoot } from './markdown.js';
+import type { PhrasingContent } from 'mdast';
 import { withMessage } from './messages.js';
 import type { Diagnostic, Inline } from './types.js';
 
@@ -139,12 +139,7 @@ function groupCrossNodes(nodes: Inline[], source: string, base: number, context:
           if ((kind === 'cue' || kind === 'song' || kind === 'spoken') && !isDelimiter(raw, position, closeChar)) continue;
           const absClose = candidate.start + position;
           if (absClose <= absOpen + 1) continue;
-          const innerStart = absOpen + 1;
-          const innerEnd = absClose;
-          const firstText = source.slice(innerStart - base, Math.min(openingNode.end, innerEnd) - base);
-          const lastText = source.slice(Math.max(candidate.start, innerStart) - base, innerEnd - base);
-          const innerValue = source.slice(innerStart - base, innerEnd - base);
-          if ((kind === 'cue' || kind === 'song' || kind === 'spoken') && (!innerValue || /[ \t]/u.test(firstText[0] ?? '') || /[ \t]/u.test(lastText.at(-1) ?? ''))) continue;
+          if (kind !== 'action' && (/[ \t]/u.test(source[absOpen + 1 - base]) || /[ \t]/u.test(source[absClose - 1 - base]))) continue;
           found = { open: absOpen, close: absClose, kind, closeChar };
           break;
         }
@@ -210,7 +205,7 @@ function flattenNestedModes(nodes: Inline[], source: string, base: number): Inli
 
 function decodeText(raw: string, offset: number, context: 'body' | 'reference' | 'cue'): Inline[] {
   if (!raw) return [];
-  const root = fromMarkdown(raw) as Root;
+  const root = markdownRoot(raw);
   const offsets = lineOffsets(raw);
   const paragraph = root.children.find((child) => child.type === 'paragraph');
   if (!paragraph) return [{ type: 'text', value: raw, start: offset, end: offset + raw.length }];
@@ -379,7 +374,7 @@ function scanText(text: string, offset: number, context: 'body' | 'reference' | 
 }
 
 function protectedRanges(source: string, offsets: number[]): Range[] {
-  const root = fromMarkdown(source) as Root;
+  const root = markdownRoot(source);
   const ranges: Range[] = [];
   const visit = (node: object): void => {
     const typed = node as { type?: string; children?: object[] };
@@ -431,7 +426,7 @@ function mergeAdjacentText(nodes: Inline[]): Inline[] {
 }
 
 function parseInlineMarkdown(text: string, offset: number, context: 'body' | 'reference' | 'cue'): Inline[] {
-  const root = fromMarkdown(text) as Root;
+  const root = markdownRoot(text);
   const offsets = lineOffsets(text);
   const result: Inline[] = [];
   for (const child of root.children) {

@@ -1,6 +1,6 @@
 # 戏码 DraMark
 
-DraMark 是面向剧本创作、排练和演出的 CommonMark 方言。当前版本为 [Standard 1.0.0-rc.1 草稿](spec/v1.0.0.md)。
+DraMark 是面向剧本创作、排练和演出的 CommonMark 方言。[Standard 1.0.0-rc.1 草稿](spec/v1.0.0.md)的语言语义已冻结。试用反馈中的语言问题记入 [RC2 议题](draft/README.md#rc2-议题)。
 
 ```dramark
 # 码头
@@ -19,7 +19,9 @@ $$
 
 在仓库根目录运行 `bun install --frozen-lockfile`。用 `bun run build:vscode:vsix` 构建[纯文本 VS Code 扩展](apps/vscode/README.md)，安装包位于 `apps/vscode/dist/dramark-rc1.vsix`。阅读已可用，写作体验待实测。
 
-运行 `bun run build:v1` 后，从 `remark-dramark/v1` 导入 `parseDraMark` 和 `lintDraMark`。接口和测试约定见[开发指南](spec/parser-v1-development.md)。
+运行 `bun run build:v1` 后，从 `remark-dramark/v1` 导入 `parseDraMark` 和 `lintDraMark`。接口和测试约定见[开发指南](docs/development/parser.md)。
+
+[设计笔记](draft/README.md)按主题和时间整理试写记录、方案取舍及[当前交接](draft/handoff.md)。编辑器回归见[验收流程](docs/development/vscode.md)。
 
 ## 构建和测试
 
@@ -31,4 +33,4 @@ $$
 
 ## 许可
 
-核心和旧版共享引擎使用 [Apache-2.0](LICENSE)，[RC1 扩展](apps/vscode/LICENSE)和[旧扩展](legacy/apps/vscode-extension/LICENSE)使用 MIT，[文档](docs/LICENSE)和[规范](spec/LICENSE)使用 CC BY 4.0。详见 [NOTICE](NOTICE)。
+核心和旧版共享引擎使用 [Apache-2.0](LICENSE)，[RC1 扩展](apps/vscode/LICENSE)和[旧扩展](legacy/apps/vscode-extension/LICENSE)使用 MIT，[文档](docs/LICENSE)、[设计笔记](draft/README.md)和[规范](spec/LICENSE)使用 CC BY 4.0。详见 [NOTICE](NOTICE)。

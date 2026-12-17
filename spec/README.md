@@ -1,25 +1,13 @@
-# DraMark 规范与设计资料
+# DraMark 规范索引
 
-## 规范与实现
+- [Standard 1.0.0-rc.1](v1.0.0.md) 的语言语义已冻结。新发现的语言问题见 [RC2 议题](../draft/README.md#rc2-议题)。
+- [一致性用例](conformance-v1.json) 按独立文档描述预期语义。[可执行断言](../src/tests/v1-conformance.test.ts)验证其中的行为。
+- [迁移指南](migration-1.0.md)说明如何从 [0.4.1](../legacy/spec/spec.md) 迁移并复核台词归属。
 
-- [Standard 1.0.0-rc.1](v1.0.0.md) 是冻结的候选语言规范，也是 RC1 的语义依据。
-- [一致性用例](conformance-v1.json) 记录需要验证的语义，[解析器开发约定](parser-v1-development.md) 说明 `remark-dramark/v1` 的接口、数据契约与验收方式。
-- [迁移指南](migration-1.0.md) 说明从 0.4.1 升级到 RC1 的语义差异与注意事项。
-- [交接记录](handoff.md) 集中记录当前优先级、设计取舍和待验证的问题。
+## 使用和开发
 
-## 编辑器
+- 写作可参考[转写教程草稿](../docs/guide/llm-syntax-guide-v1.md)和 [VS Code 扩展说明](../apps/vscode/README.md)。
+- 实现和验收见[解析器开发约定](../docs/development/parser.md)、[编辑器验收](../docs/development/vscode.md)。
+- [设计笔记](../draft/README.md)按时间和主题索引，含[当前交接](../draft/handoff.md)和未采纳的提案。[旧版实施计划](../legacy/spec/archive/)仅供历史对照。
 
-- [VS Code MVP 实施规格](vscode-mvp.md) 记录模块边界和验收剧本。构建、试用和已知限制见 [RC1 扩展说明](../apps/vscode/README.md)。
-
-## 讨论与临时材料
-
-- [RC1 并行演唱设计备忘](parallel-plugin-notes.md) 是非规范设计资料，记录线性剧本上的 `:::` 插件实验方向和降级风险。
-- [LLM 转写教程](../docs/guide/llm-syntax-guide-v1.md) 是临时材料，用于把排版剧本转成 RC1 源码，暂不作为长期定稿。
-
-## 历史与背景
-
-- [0.4.1 规范](../legacy/spec/spec.md) 供旧版工具和迁移对照。
-- [重新设计记录](rethink.md) 保留讨论背景及历史提案，当前语义以 RC1 规范为准。
-- [历史实施计划](../legacy/spec/archive/) 保存旧版编辑器、解析器和跨端架构计划，使用前需重新核实。
-
-[LICENSE](LICENSE) 保留规范目录的许可证。
+[规范许可 CC BY 4.0](LICENSE)

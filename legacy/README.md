@@ -11,7 +11,7 @@
 
 文档：[https://docs.dramark.dev](https://docs.dramark.dev)
 
-> **版本提示**　[Standard 1.0.0-rc.1 语言规范（已冻结）](../spec/v1.0.0.md) 已采用 `+念白+` 和 `^提示^`。仓库构建后，可通过 [`remark-dramark/v1`](../spec/parser-v1-development.md) 试用新版解析器。默认入口、本页下方的语法示例和编辑器仍面向 0.4.1。改写旧稿前请先看[迁移指南](../spec/migration-1.0.md)。
+> **版本提示**　[Standard 1.0.0-rc.1 语言草稿](../spec/v1.0.0.md) 已采用 `+念白+` 和 `^提示^`。仓库构建后，可通过 [`remark-dramark/v1`](../docs/development/parser.md) 试用新版解析器。默认入口、本页下方的语法示例和编辑器仍面向 0.4.1。改写旧稿前请先看[迁移指南](../spec/migration-1.0.md)。
 
 ![VS Code 插件渲染预览](https://github.com/user-attachments/assets/580e7ed2-d38c-4e26-8014-b6baaf3f21e4)
 

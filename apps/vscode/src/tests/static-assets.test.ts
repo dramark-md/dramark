@@ -293,6 +293,7 @@ describe('DraMark VS Code static assets', () => {
     const allowedKeys = new Set([
       'comments',
       'brackets',
+      'autoCloseBefore',
       'autoClosingPairs',
       'surroundingPairs',
       'wordPattern',
@@ -323,17 +324,19 @@ describe('DraMark VS Code static assets', () => {
         close: asString(item.close, `autoClosingPairs[${index}].close`),
       };
     });
-    for (const pair of [['[', ']'], ['{', '}']] as const) {
-      expect(autoClosingPairs).toContainEqual({ open: pair[0], close: pair[1] });
-    }
-
     const surroundingPairs = asArray(configuration.surroundingPairs, 'surroundingPairs').map((entry, index) => {
       const pair = asArray(entry, `surroundingPairs[${index}]`);
       expect(pair).toHaveLength(2);
       return [asString(pair[0], `surroundingPairs[${index}][0]`), asString(pair[1], `surroundingPairs[${index}][1]`)] as const;
     });
-    for (const pair of [['[', ']'], ['{', '}']] as const) {
+    for (const pair of [['[', ']'], ['{', '}'], ['$', '$'], ['+', '+'], ['^', '^']] as const) {
+      expect(autoClosingPairs).toContainEqual({ open: pair[0], close: pair[1] });
       expect(surroundingPairs).toContainEqual(pair);
+    }
+    expect(autoClosingPairs.map((pair) => pair.open)).not.toContain('%');
+    const autoCloseBefore = asString(configuration.autoCloseBefore, 'autoCloseBefore');
+    for (const character of '，。！？') {
+      expect(autoCloseBefore).toContain(character);
     }
 
     const wordPattern = asObject(configuration.wordPattern, 'wordPattern');

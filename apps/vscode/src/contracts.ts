@@ -235,7 +235,7 @@ export interface ServiceApi {
   openDocument(input: Input): void;
   updateDocument(input: Input): void;
   closeDocument(uri: string): void;
-  isCurrent(key: DocumentKey): boolean;
+  isCurrent(key: DocumentKey | Input): boolean;
   getSessionToken(uri: string): number | undefined;
   updateOptions(options: Partial<ServiceOptions>): void;
   getOptions(): ServiceOptions;

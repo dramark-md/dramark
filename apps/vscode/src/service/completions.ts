@@ -16,6 +16,8 @@ const baseFrontmatterKeys: readonly FrontmatterKeySchema[] = [
   { path: ['meta'], keys: ['title', 'author', 'locale', 'version'] },
 ];
 
+// This exclusion list applies to speaker declarations. List items and quotes
+// can still contain inline pairs, and link labels differ from link targets.
 const protectedBlockTypes = new Set([
   'frontmatter',
   'code',
@@ -723,6 +725,16 @@ function computeBodyCompletions(
   return { span: { start: tokenStartAbs, end: tokenEndAbs }, items };
 }
 
+// TODO: Share cursor and selection context between pairing and smart punctuation.
+// Choose useful edits for the current construct, independently of diagnostics.
+// A song can contain $唱词$ and spoken dialogue can contain +念白+ even when
+// REDUNDANT_MODE fires. Inside either inline span, allow actions and Cues but
+// no more mode pairs. Inside actions, allow Cues but no nested actions.
+// On a speaker declaration, offer only one [mood] pair after the last name.
+// A trailing Cue is legal to type manually. Never pair inside a mood or Cue.
+// Respect literal escapes, code, comments and link targets. Check the entire
+// selection for wrapping. Skip an existing auto-inserted closer only when
+// tracked by the editor, preserving literal runs and block markers like ++.
 export function computeCompletions(
   snapshot: Snapshot,
   contributions: readonly PluginContribution[],

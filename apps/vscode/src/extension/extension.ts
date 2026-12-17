@@ -12,6 +12,7 @@ import type {
   Span,
 } from '../contracts.js';
 import { createDefaultService } from '../service/index.js';
+import { registerPairing } from './pairing.js';
 import {
   clampOffset,
   clampSelectionToSpan,
@@ -369,6 +370,7 @@ class ExtensionController implements vscode.Disposable {
         this.runGuarded(() => this.handleChange(event.document));
       }),
     );
+    this.addDisposable(registerPairing(this.service));
     this.addDisposable(
       vscode.workspace.onDidCloseTextDocument((document) => {
         this.runGuarded(() => this.handleClose(document));

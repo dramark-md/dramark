@@ -86,9 +86,10 @@ export class DraMarkService implements ServiceApi {
     this.sessions.delete(uri);
   }
 
-  isCurrent(key: DocumentKey): boolean {
+  isCurrent(key: DocumentKey | Input): boolean {
     const session = this.sessions.get(key.uri);
-    return session !== undefined && session.version === key.version;
+    return session !== undefined && session.version === key.version &&
+      (!('source' in key) || session.source === key.source);
   }
 
   getSessionToken(uri: string): number | undefined {

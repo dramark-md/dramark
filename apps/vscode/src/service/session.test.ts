@@ -29,6 +29,18 @@ function input(source: string, version = 1, uri = 'file:///session-test.dramark'
 }
 
 describe('DraMarkService sessions and snapshots', () => {
+  it('checks the source and version for pairing without analyzing the intermediate text', () => {
+    const { service, analyzeCalls } = createService();
+    const current = input('$$ 归航\n', 2);
+    service.openDocument(current);
+    expect(service.isCurrent(current)).toBe(true);
+    expect(service.isCurrent({ ...current, version: 1 })).toBe(false);
+    expect(service.isCurrent({ ...current, source: '$$ 旧稿\n' })).toBe(false);
+    service.closeDocument(current.uri);
+    expect(service.isCurrent(current)).toBe(false);
+    expect(analyzeCalls()).toBe(0);
+  });
+
   it('uses defaults without plugins or lint changes', () => {
     const service = new DraMarkService();
     expect(service.getOptions()).toEqual({ lintEnabled: true, enabledPlugins: [] });

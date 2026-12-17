@@ -243,17 +243,7 @@ function directiveComments(value: string, offset: number): Inline[] {
   return parseInline(value, offset, 'reference').filter((node) => node.type === 'comment');
 }
 
-function addInlineAttachments(blocks: Block[], line: PhysicalLine, speakers: string[], mode: 'song' | 'spoken', song?: number, value = line.content): void {
-  const nodes = parseInline(value, line.start);
-  for (const node of nodes) {
-    if (node.type === 'cue') addBlock(blocks, { type: 'cue', start: node.start, end: node.end, speakers: [...speakers], mode, song, value: node.value, children: node.children });
-    if (node.type === 'comment') addBlock(blocks, { type: 'comment', start: node.start, end: node.end, speakers: [...speakers], mode, song, value: node.value, children: node.children });
-  }
-}
-
-function lineIsTransparent(line: PhysicalLine): boolean {
-  if (hasOnlyWhitespace(line.content)) return false;
-  const nodes = parseInline(line.content, line.start);
+function lineIsTransparent(nodes: Inline[]): boolean {
   return nodes.some((node) => node.type === 'cue' || node.type === 'comment') && nodes.every((node) => node.type === 'cue' || node.type === 'comment' || node.type === 'text' && /^[ \t]*$/.test(node.value ?? ''));
 }
 
@@ -490,15 +480,27 @@ export function parseBlocks(source: string, diagnostics: Diagnostic[]): Block[] 
       lineIndex += 1;
       continue;
     }
-    if (translation) {
-      if (lineIsTransparent(line)) {
-        addInlineAttachments(blocks, line, speakers, activeMode(), song);
-        lineIndex += 1;
-        continue;
+    if (hasOnlyWhitespace(line.content)) {
+      if (translation) closeTranslation(line);
+      paragraph = 0;
+      addBlock(blocks, { type: 'blank', start: line.start, end: line.end, speakers: [...speakers], mode: activeMode(), song, value: line.content });
+      lineIndex += 1;
+      continue;
+    }
+    let nodes: Inline[] | undefined;
+    const contentNodes = (): Inline[] => nodes ??= parseContentLine(line);
+    if ((translation || !info.protected) && lineIsTransparent(contentNodes())) {
+      for (const node of contentNodes()) {
+        if (node.type !== 'cue' && node.type !== 'comment') continue;
+        const attachment: Block = { type: node.type, start: node.start, end: node.end, speakers: [...speakers], mode: activeMode(), song, value: node.value };
+        if (node.type === 'cue' || translation) attachment.children = node.children;
+        addBlock(blocks, attachment);
       }
-      if (hasOnlyWhitespace(line.content)) {
-        closeTranslation(line);
-      } else if (translation.phase === 'reference' && /^ {2,}\S/.test(line.content)) {
+      lineIndex += 1;
+      continue;
+    }
+    if (translation) {
+      if (translation.phase === 'reference' && /^ {2,}\S/.test(line.content)) {
         const value = line.content.slice(2);
         addBlock(blocks, { type: 'reference', start: line.start, end: line.end, speakers: [...speakers], mode: activeMode(), song, pair: translation.pair, paragraph: translation.paragraph, value, children: parseInline(value, line.start + 2, 'reference') });
         lineIndex += 1;
@@ -509,32 +511,13 @@ export function parseBlocks(source: string, diagnostics: Diagnostic[]): Block[] 
         closeTranslation(line);
       } else {
         translation.phase = 'primary';
-        addBlock(blocks, { type: 'primary', start: line.start, end: line.end, speakers: [...speakers], mode: activeMode(), song, pair: translation.pair, paragraph: translation.paragraph, value: line.content, children: parseContentLine(line) });
+        addBlock(blocks, { type: 'primary', start: line.start, end: line.end, speakers: [...speakers], mode: activeMode(), song, pair: translation.pair, paragraph: translation.paragraph, value: line.content, children: contentNodes() });
         lineIndex += 1;
         continue;
       }
-    }
-    if (!translation && !info.protected) {
-      const nodes = parseContentLine(line);
-      const onlyAttachments = nodes.some((node) => node.type === 'comment' || node.type === 'cue') && nodes.every((node) => node.type === 'comment' || node.type === 'cue' || node.type === 'text' && /^[ \t]*$/.test(node.value ?? ''));
-      if (onlyAttachments) {
-        for (const node of nodes) {
-          if (node.type === 'comment') addBlock(blocks, { type: 'comment', start: node.start, end: node.end, speakers: [...speakers], mode: activeMode(), song, value: node.value });
-          if (node.type === 'cue') addBlock(blocks, { type: 'cue', start: node.start, end: node.end, speakers: [...speakers], mode: activeMode(), song, value: node.value, children: node.children });
-        }
-        lineIndex += 1;
-        continue;
-      }
-    }
-    if (hasOnlyWhitespace(line.content)) {
-      if (translation) closeTranslation(line);
-      paragraph = 0;
-      addBlock(blocks, { type: 'blank', start: line.start, end: line.end, speakers: [...speakers], mode: activeMode(), song, value: line.content });
-      lineIndex += 1;
-      continue;
     }
     if (isDirectiveCandidate(line, info)) {
-      addBlock(blocks, { type: speakers.length ? 'dialogue' : 'scene', start: line.start, end: line.end, speakers: [...speakers], mode: activeMode(), song, paragraph: nextParagraph(), value: line.content, children: parseContentLine(line) });
+      addBlock(blocks, { type: speakers.length ? 'dialogue' : 'scene', start: line.start, end: line.end, speakers: [...speakers], mode: activeMode(), song, paragraph: nextParagraph(), value: line.content, children: contentNodes() });
       lineIndex += 1;
       continue;
     }
@@ -559,7 +542,7 @@ export function parseBlocks(source: string, diagnostics: Diagnostic[]): Block[] 
       const type = blockNode.type === 'heading' ? 'heading' : blockNode.type === 'thematicBreak' ? 'thematic-break' : blockNode.type === 'code' ? 'code' : blockNode.type === 'html' ? 'html' : blockNode.type === 'list' ? 'list' : 'blockquote';
       const blockMarkdown = firstInBlock ? markdownRoot(source.slice(line.start, Math.min(source.length, bodyOffset + info.blockEnd))) : undefined;
       const bodyType = type;
-      addBlock(blocks, { type: bodyType, start: line.start, end: line.end, speakers: [...speakers], mode: spoken ? 'spoken' : mode, song, paragraph: nextParagraph(), value: line.content, children: bodyType === 'code' || bodyType === 'html' ? undefined : parseContentLine(line), markdown: blockMarkdown });
+      addBlock(blocks, { type: bodyType, start: line.start, end: line.end, speakers: [...speakers], mode: spoken ? 'spoken' : mode, song, paragraph: nextParagraph(), value: line.content, children: bodyType === 'code' || bodyType === 'html' ? undefined : contentNodes(), markdown: blockMarkdown });
       lineIndex += 1;
       continue;
     }
@@ -567,7 +550,7 @@ export function parseBlocks(source: string, diagnostics: Diagnostic[]): Block[] 
     if (translation) translation = { ...translation, phase: 'primary' };
     const id = nextParagraph();
     const eventType = speakers.length > 0 ? 'dialogue' : 'scene';
-    const children = parseContentLine(line);
+    const children = contentNodes();
     addBlock(blocks, { type: eventType, start: line.start, end: line.end, speakers: [...speakers], mood, mode: spoken ? 'spoken' : mode, song, paragraph: id, value: line.content, children });
     lineIndex += 1;
   }

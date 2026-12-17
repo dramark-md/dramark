@@ -28,6 +28,24 @@ describe('RC1 precedence across block boundaries', () => {
     expect(blocks.find(b => b.value === '停。')?.type).toBe('scene');
   });
 
+  it('keeps a hanging reference literal across attachments and sings the matching primary text', () => {
+    const source = ['@甲', '= A', '  ^灯^ % 注', '  $唱$', '$唱$'].join('\r\n');
+    const { blocks } = parseDraMark(source);
+    const pair = source.indexOf('=');
+    const ref = source.indexOf('$唱$');
+    const primary = source.lastIndexOf('$唱$');
+    expect(blocks.slice(1, 6)).toMatchObject([
+      { type: 'reference', pair, value: 'A' },
+      { type: 'cue', value: '灯', start: source.indexOf('^') },
+      { type: 'comment', value: '% 注', start: source.indexOf('%') },
+      { type: 'reference', pair, children: [{ type: 'text', value: '$唱$', start: ref, end: ref + 3 }] },
+      {
+        type: 'primary', pair, speakers: ['甲'], mode: 'spoken',
+        children: [{ type: 'song', start: primary, end: primary + 3, children: [{ type: 'text', value: '唱' }] }],
+      },
+    ]);
+  });
+
   it.each(['<div>\n@乙\n$$\n</div>', '> ^^\n> @乙\n> ^^'])('ends translation before %s', body => {
     const { blocks, diagnostics } = parseDraMark('@甲\n= A\n译。\n' + body + '\n\n后。');
     expect(diagnostics).toEqual([]);

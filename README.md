@@ -1,5 +1,10 @@
 # 🎭 戏码 DraMark
 
+> [!IMPORTANT]
+> **当前标准草稿 [DraMark 1.0.0-rc.1](https://github.com/dramark-md/dramark/blob/rethink/spec/v1.0.0.md) 的语言语义已冻结。** 请前往 [`rethink` 分支](https://github.com/dramark-md/dramark/tree/rethink) 试用新版解析器和 VS Code 扩展。
+>
+> 本页下方介绍的是 `main` 分支的 **0.4.1** 语法。已有剧本请参阅[迁移指南](https://github.com/dramark-md/dramark/blob/rethink/spec/migration-1.0.md)。[RC2 议题](https://github.com/dramark-md/dramark/blob/rethink/draft/README.md#rc2-议题)仍在讨论中。
+
 > DraMark: **Dra**ma **Mark**down  
 > 中文名“戏码”寓意剧本创作的“代码”，同时也暗含“一场戏”的意思，强调其作为剧本创作工具的核心定位。
 

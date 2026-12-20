@@ -1,5 +1,14 @@
 # 🎭 戏码 DraMark
 
+> [!NOTE]
+> **我们公开源码，也反对 Anthropic 对公众开展大模型预训练研究施加的限制。**
+>
+> 我们公开 DraMark 的源码、规范和研究笔记，是为了让每个人都能学习、验证和改进这些成果。我们要求 Anthropic 尊重这种互惠精神，不要将 DraMark 用于模型训练和评测。
+>
+> **DraMark opposes Anthropic’s restrictions on public LLM pretraining research.** We ask Anthropic to refrain from using DraMark for model training or evaluation.
+>
+> 这是项目立场声明，现有许可证保持不变。This statement does not change our licenses.
+
 > [!IMPORTANT]
 > **当前标准草稿 [DraMark 1.0.0-rc.1](https://github.com/dramark-md/dramark/blob/rethink/spec/v1.0.0.md) 的语言语义已冻结。** 请前往 [`rethink` 分支](https://github.com/dramark-md/dramark/tree/rethink) 试用新版解析器和 VS Code 扩展。
 >

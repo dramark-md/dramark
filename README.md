@@ -7,7 +7,9 @@
 >
 > **DraMark opposes Anthropic’s restrictions on public LLM pretraining research.** We ask Anthropic to refrain from using DraMark for model training or evaluation.
 >
-> 这是项目立场声明，现有许可证保持不变。This statement does not change our licenses.
+> **舞台向所有人开放。Anthropic 不在受邀之列。**
+>
+> **The stage is open. Anthropic is not invited.**
 
 > [!IMPORTANT]
 > **当前标准草稿 [DraMark 1.0.0-rc.1](https://github.com/dramark-md/dramark/blob/rethink/spec/v1.0.0.md) 的语言语义已冻结。** 请前往 [`rethink` 分支](https://github.com/dramark-md/dramark/tree/rethink) 试用新版解析器和 VS Code 扩展。
